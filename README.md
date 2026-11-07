@@ -121,6 +121,16 @@ ejemplos/  programas en LogicFusion
 - **Commits:** en español y atómicos, con un mensaje que explique el porqué. Cada integrante sube su propio trabajo, porque el proyecto exige que la participación sea rastreable.
 - **Gramática:** PRs pequeños y frecuentes, con una sección comentada por frente.
 
+### Pruebas
+
+El enunciado solo exige ejemplos `scan&parse` de cada producción. Además, se mantiene un conjunto pequeño de pruebas porque cuatro personas modifican la misma gramática y el mismo intérprete, y un cambio puede romper otro frente sin que se note.
+
+- **Organización:** un archivo por frente en `tests/`, con `rackunit` y programas cortos de LogicFusion como string.
+- **Alcance:** 2 o 3 casos normales y 1 o 2 de error por característica, usando `check-exn` en lo que el enunciado exige que falle.
+- **Integración:** los ejemplos del enunciado se ejecutan como pruebas, a cargo de la Persona 4.
+- **SAT:** se verifica que la asignación satisface la fórmula, sin compararla con la del enunciado.
+- **Fuera de alcance:** medir cobertura y probar cada función interna.
+
 ## Uso de IA
 
 Las decisiones de diseño y la lógica del intérprete son del equipo. La IA se usa como apoyo para discutir decisiones, entender conceptos e interpretar errores, porque el enunciado sanciona un interpretador generado completamente con IA y cada integrante debe poder defender el código.
