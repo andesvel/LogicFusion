@@ -90,8 +90,8 @@ El enunciado permite adaptar levemente la sintaxis. Estas decisiones aplican a t
 | `int / int` | Trunca. Con algún float da float. Dividir por 0 da error. |
 | `empty?([1,2,3])` | `True` solo con lista vacía y `False` con cualquier otro valor. |
 | `nums = make-list(...)` | Se escribe `nums -> make-list(...)`: cambia la variable, no la lista. `=` solo declara. |
-| Nombres distintos entre secciones | Ganan los adendos: `create-dict`, `keys`, `values`, `delete-val-vector(v, pos)`, `insert-val-vector(v, pos, val)`. |
-| `make-dict` y `append-dict` | Se cubren con el literal `{...}` y con `set-dict`. |
+| Nombres distintos entre secciones | Se aceptan los dos nombres para que funcionen los ejemplos de ambas partes: `make-dict` = `create-dict`, `append-dict` = `set-dict`, `keys-dict` = `keys`, `values-dict` = `values`. Los diccionarios con valores iniciales se crean con el literal `{k: v}`. |
+| Corchetes en operaciones de vector | `delete-val-vector` e `insert-val-vector` aceptan `[...]` y `(...)`. El orden de los argumentos es siempre el del adendo 7: `(v, pos)` y `(v, pos, val)`. |
 | `list<void>` | Se permite, como indica el adendo 5. |
 | `==` entre tipos | `int` con `float` sí. `bool` con número da error. `switch` también compara strings. |
 | `return` dentro de `if` o de un ciclo | Sale del procedimiento. Sin `return`, se retorna la última expresión. |
