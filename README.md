@@ -6,12 +6,12 @@ LogicFusion combina los paradigmas funcional e imperativo. Tiene variables y con
 
 ## Integrantes
 
-| Integrante | Rol | GitHub |
-|---|---|---|
-| Hugart Andrés Estrada Velasco | Líder, Persona 1 | [andesvel](https://github.com/andesvel) |
-| Andrés Felipe Narváez Bolaños | *Frente por asignar* | [Andres042](https://github.com/Andres042) |
-| Martín Stivensson Álvarez Quintero | *Frente por asignar* | [MartinAlvarez99](https://github.com/MartinAlvarez99) |
-| Andrés Mauricio Ramírez Rengifo | *Frente por asignar* | *Por completar* |
+| Integrante | Código | Rol | GitHub |
+|---|---|---|---|
+| Hugart Andrés Estrada Velasco | 2610126 | Líder, Persona 1 | [andesvel](https://github.com/andesvel) |
+| Andrés Felipe Narváez Bolaños | 2227685 | *Frente por asignar* | [Andres042](https://github.com/Andres042) |
+| Martín Stivensson Álvarez Quintero | 2372233 | *Frente por asignar* | [MartinAlvarez99](https://github.com/MartinAlvarez99) |
+| Andrés Mauricio Ramírez Rengifo | *Por completar* | *Frente por asignar* | *Por completar* |
 
 ## Distribución
 
@@ -41,27 +41,39 @@ El enunciado permite adaptar levemente la sintaxis. Estas decisiones aplican a t
 
 | Elemento | Convención |
 |---|---|
-| Identificador | Letra seguida de letras, dígitos, `_` o `?`. No admite `-`, para que `n-1` e `i->1` funcionen. |
-| Números | Enteros y flotantes sin signo. El negativo se resuelve en la gramática con `-` unario. |
+| Identificador | Letra seguida de letras, dígitos, `_` o `?`. No admite `-`, para que `i->1` funcione. |
+| Números | Enteros y flotantes, con el signo negativo en el léxico (`-5`, `-2.5`), como en los intérpretes del curso. Por eso la resta lleva espacios: `(n - 1)`. Sin ellos, `(n -1)` da error de sintaxis. |
 | Comentarios | `%` y `#` hasta el final de la línea. |
 | Strings | Comillas dobles, sin escapes. El token conserva las comillas, así que se quitan al evaluar. |
 | Palabras reservadas | Los literales de la gramática (`make-list`, `empty?`, `main`...) no sirven como nombres de variable. |
 
 ### Gramática
 
-- **Precedencia, de menor a mayor:** `->`, relacionales, `+ -`, `* /`, `-` unario. Todo asocia a la izquierda, menos `->`.
-- **Asignación:** la gramática acepta `expr -> expr`, y el intérprete da error si la izquierda no es un identificador.
-- **Paréntesis:** `(e)` agrupa y `(e1, e2, ...)` es una lista. Una lista de un elemento se crea con `make-list(1, empty)`.
-- **Secuencias:** `;` separa expresiones y es opcional antes de `}`.
-- **Sin `;` después de `}`:** `while`, `for` y las declaraciones `proc`.
-- **Con `;` después de `}`:** un `if` o `switch` seguido de otra expresión.
-- **Solo a nivel de secuencia:** `return`, `while` y `for`, que no se pueden usar como valor.
-- **Mínimos:** `LOCALS` exige al menos una declaración y `BLOCK` al menos una expresión.
+La gramática sigue la plantilla de los intérpretes del curso.
+
+- **Operaciones binarias:** siempre entre paréntesis, `(e1 op e2)`, como `primitiva-binaria` en clase. No hay precedencia: `((base * height) / 2)`.
+- **Paréntesis:** `(e)` agrupa, `(e1 op e2)` es una operación y `(e1, e2, ...)` es una lista. Una lista de un elemento se crea con `make-list(1, empty)`.
+- **Condiciones:** `if` y `while` reciben una expresión, así que `if (edad >= 18) { ... }` y `while (count <= max_num) { ... }` se escriben igual que en el enunciado. En `for`, la condición lleva sus propios paréntesis: `for (i -> 1; (i <= num); i -> (i + 1)) { ... }`.
+- **Argumentos:** una operación usada como argumento lleva sus paréntesis: `factorial((n - 1))`.
+- **Asignación:** `identificador -> expresion`.
+- **Secuencias:** toda expresión de un cuerpo termina en `;`, incluidas las que cierran con `}`, como `if`, `while`, `for`, `BLOCK` y `LOCALS`. Todas las declaraciones también terminan en `;`, incluidas las `proc`.
+- **`return`:** solo como última expresión de un cuerpo o de una rama de `if`, como en todos los ejemplos del enunciado. Devuelve el valor de su expresión y no hace salida temprana.
+- **Mínimos:** la gramática exige al menos una declaración en `LOCALS` y al menos una expresión en `BLOCK`.
+- **Interfaz:** se usan los nombres de la plantilla del curso: `scan&parse`, `just-scan` e `interpretador`, este último con `sllgen:make-rep-loop`.
+
+Diferencias con los ejemplos del enunciado, todas por las operaciones entre paréntesis o por el `;` obligatorio:
+
+| Enunciado | LogicFusion |
+|---|---|
+| `return x * x;` | `return (x * x);` |
+| `area -> base * height / 2;` | `area -> ((base * height) / 2);` |
+| `for (i -> 1; i <= num; i -> i + 1) { ... }` | `for (i -> 1; (i <= num); i -> (i + 1)) { ... };` |
+| `proc square = lambda (int x) { ... }` | `proc square = lambda (int x) { ... };` |
 
 ### Ambientes
 
 - Cada binding guarda `nombre`, `tipo`, `const?` y `ref`.
-- Cada frame se crea primero y se llena en orden, lo que permite recursión y recursión mutua.
+- Cada ambiente extendido se crea primero y se llena en orden, lo que permite recursión y recursión mutua.
 - Usar una variable antes de inicializarla da error.
 - La búsqueda va del `LOCALS` actual hacia afuera, hasta `GLOBALS`.
 
@@ -69,13 +81,13 @@ El enunciado permite adaptar levemente la sintaxis. Estas decisiones aplican a t
 
 | Valor | Representación | Se imprime |
 |---|---|---|
-| `int`, `float`, `string`, `bool` | Valores nativos de Racket | `10`, `3.14`, `hola`, `True` |
+| `int`, `float`, `string`, `bool` | Valores nativos de Racket | `10`, `3.14`, `"hola"`, `True` |
 | Lista | Lista de Racket | `(1 2 3)` |
 | Vector | Dato propio: tipo de elemento y contenido mutable | `[1, 2]` |
 | Diccionario | Dato propio: tipos y lista de pares mutable, en orden de inserción | `{a: 1}` |
 | Procedimiento | Clausura: parámetros tipados, cuerpo y ambiente | `<proc>` |
 | Instancia SAT | Dato propio: `n` y cláusulas | `<sat n>` |
-| Sin valor (`print`, `while`, `for`) | Valor interno, sin tipo en el lenguaje | Nada |
+| Sin valor (`->`, `print`, `while`, `for`, `main` vacío) | Símbolo interno `void`, sin tipo en el lenguaje | `void` |
 
 - **Tipo dentro del valor:** vectores y diccionarios lo guardan para validar operaciones aunque lleguen como parámetro. Un literal nace sin tipo y lo recibe al declararse.
 - **Paso por valor:** los escalares se copian. Vectores y diccionarios comparten el objeto, porque el adendo 7 indica que sus operaciones modifican directamente el vector recibido.
@@ -94,24 +106,20 @@ El enunciado permite adaptar levemente la sintaxis. Estas decisiones aplican a t
 | Corchetes en operaciones de vector | `delete-val-vector` e `insert-val-vector` aceptan `[...]` y `(...)`. El orden de los argumentos es siempre el del adendo 7: `(v, pos)` y `(v, pos, val)`. |
 | `list<void>` | Se permite, como indica el adendo 5. |
 | `==` entre tipos | `int` con `float` sí. `bool` con número da error. `switch` también compara strings. |
-| `return` dentro de `if` o de un ciclo | Sale del procedimiento. Sin `return`, se retorna la última expresión. |
+| `return` dentro de `if` | Solo como última expresión de cada rama, como en el factorial del enunciado. Sin `return`, se retorna la última expresión. |
 | Resultado de `solve` | Lista `("satisfactible" (...))` o `("insatisfactible" ())`. |
 | Orden de búsqueda de `solve` | `False` primero, con la variable 1 como la más significativa. Puede dar una solución distinta a la del PDF, así que las pruebas verifican que la asignación satisface la fórmula. |
-
-### Pendiente de validar
-
-- Implementar `return` con una continuación de escape (`let/ec`). Todos deben poder justificarla en la sustentación.
-- Repartir entre módulos los tipos generados por `sllgen:make-define-datatypes`. Si no funciona, la gramática y `valores.rkt` quedan en un solo archivo.
 
 ## Convenciones del repositorio
 
 ### Estructura
 
 ```text
-src/       lexico.rkt, gramatica.rkt, valores.rkt, ambiente.rkt, tipos.rkt, primitivas.rkt, interprete.rkt
-tests/     pruebas con raco test
-ejemplos/  programas en LogicFusion
+interpretador.rkt  intérprete completo en un solo archivo, como en el curso, con una sección por frente
+tests/             pruebas con raco test
 ```
+
+`interpretador.rkt` no llama a `(interpretador)` al cargarse, para que las pruebas puedan requerirlo. El bucle se inicia desde el REPL de DrRacket.
 
 ### Flujo de trabajo
 
@@ -119,7 +127,7 @@ ejemplos/  programas en LogicFusion
 - **Después del merge:** la rama se borra, local y remota.
 - **CI:** `raco test tests/` en cada PR.
 - **Commits:** en español y atómicos, con un mensaje que explique el porqué. Cada integrante sube su propio trabajo, porque el proyecto exige que la participación sea rastreable.
-- **Gramática:** PRs pequeños y frecuentes, con una sección comentada por frente.
+- **Archivo único:** cada frente trabaja en su sección de `interpretador.rkt`, con PRs pequeños y frecuentes para evitar conflictos.
 
 ### Pruebas
 
