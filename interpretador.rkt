@@ -814,3 +814,30 @@
 
 ;; Funciones de cadenas
 (scan&parse "GLOBALS { } PROGRAM { proc main() { longitud(\"hola\"); concatenar(\"a\", \"b\", \"c\"); } }")
+
+;; --------------------------------------------------
+;; Persona 4: Ejemplos scan&parse de SAT
+;; --------------------------------------------------
+
+;; Declaracion de tipo sat, FNC, clausulas y literales
+(scan&parse
+ "GLOBALS {
+    sat x = FNC 2 (
+      (1 or -2) and
+      (2)
+    );
+  }
+  PROGRAM {
+    proc main() {
+      x;
+    }
+  }")
+
+;; Primitiva solve e instancia FNC como argumento
+(scan&parse
+ "GLOBALS { }
+  PROGRAM {
+    proc main() {
+      solve(FNC 1 ((1)));
+    }
+  }")

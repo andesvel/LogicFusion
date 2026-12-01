@@ -79,4 +79,20 @@
   (check-exn exn:fail?
     (lambda ()
       (correr "" "solve(5);"))))
-(displayln "Pruebas SAT ejecutadas sin fallos")
+
+;; Persona 4: Prueba de la gramatica FNC
+(test-case "scan&parse reconoce FNC y tipo sat"
+  (check-not-exn
+    (lambda ()
+      (scan&parse
+        "GLOBALS {
+           sat x = FNC 2 (
+             (1 or -2) and
+             (2)
+           );
+         }
+         PROGRAM {
+           proc main() {
+             x;
+           }
+         }"))))
