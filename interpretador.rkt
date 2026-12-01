@@ -147,6 +147,26 @@
     ;; Primitivas de función
     (primitiva-funcion ("concatenar") primitiva-concat)
     (primitiva-funcion ("longitud") primitiva-longitud)
+
+    ;; --------------------------------------------------
+    ;; Persona 4: SAT - Forma Normal Conjuntiva (FNC)
+    ;; --------------------------------------------------
+    ;; Tipo de dato SAT
+    (tipo ("sat") tipo-sat)
+
+    ;; Instancia SAT
+    (expresion
+      ("FNC" entero "(" clausula-sat
+      (arbno "and" clausula-sat) ")")
+      instancia-sat-exp)
+
+    ;; Clausulas SAT
+    (clausula-sat
+      ("(" literal-sat (arbno "or" literal-sat) ")")
+      clausula-sat-exp)
+
+    ;; Literales positivos y negativos
+    (literal-sat (entero) literal-sat-num)
     )
   )
 ;; -----------------------------------------------------------------------------
@@ -247,6 +267,68 @@
   )
 )
 
+;; --------------------------------------------------
+;; Persona 4: Conversion de clausulas y literales SAT
+;; --------------------------------------------------
+
+;; Convierte un literal del AST a un numero entero
+(define convertir-literal-sat
+  (lambda (lit)
+    (cases literal-sat lit
+      (literal-sat-num (n) n))))
+
+;; Convierte una clausula del AST a una lista de numeros
+(define convertir-clausula-sat
+  (lambda (clausula)
+    (cases clausula-sat clausula
+      (clausula-sat-exp (primer-literal otros-literales)
+        (map convertir-literal-sat
+             (cons primer-literal otros-literales))))))
+
+
+;; --------------------------------------------------
+;; Persona 4: Validaciones de instancias SAT
+;; --------------------------------------------------
+
+(define validar-instancia-sat
+  (lambda (num-vars clausulas)
+
+    ;; La cantidad de variables debe ser positiva
+    (if (and (integer? num-vars) (> num-vars 0))
+        #t
+        (eopl:error 'validar-instancia-sat
+                    "El numero de variables debe ser un entero positivo"))
+
+    ;; Debe existir al menos una clausula
+    (if (null? clausulas)
+        (eopl:error 'validar-instancia-sat
+                    "La instancia debe contener clausulas")
+        #t)
+
+    ;; Revisar todas las clausulas
+    (for-each
+      (lambda (clausula)
+
+        (if (null? clausula)
+            (eopl:error 'validar-instancia-sat
+                        "Una clausula no puede estar vacia")
+            #t)
+
+        ;; Revisar los literales de cada clausula
+        (for-each
+          (lambda (literal)
+            (if (and (integer? literal)
+                     (not (= literal 0))
+                     (<= (abs literal) num-vars))
+                #t
+                (eopl:error 'validar-instancia-sat
+                            "Literal fuera de rango: ~s"
+                            literal)))
+          clausula))
+      clausulas)
+
+    #t))
+
 ;; evaluar-expresion: <expresion> <ambiente> -> <scheme-value>
 (define evaluar-expresion
   (lambda (exp env)
@@ -275,16 +357,30 @@
       (primapp-func-exp (prim exps)
         (let ((vals (map (lambda (x) (evaluar-expresion x env)) exps)))
           (apply-primitiva-funcion prim vals)))
-          
       (locals-exp (decl-first decls-rest exps)
         (let* ((all-decls (cons decl-first decls-rest))
-               (env-local (cargar-globales all-decls (extender-ambiente env))))
+               (env-local (cargar-globales all-decls
+                                         (extender-ambiente env))))
           (let loop ((acc sin-valor)
                      (lst exps))
             (if (null? lst)
                 acc
                 (loop (evaluar-expresion (car lst) env-local)
-                      (cdr lst)))))))))
+                      (cdr lst))))))
+
+      ;; ----------------------------------------------
+      ;; Persona 4: Evaluacion de instancias SAT
+      ;; ----------------------------------------------
+
+      (instancia-sat-exp (num-vars primera-clausula otras-clausulas)
+        (let ((clausulas
+               (map convertir-clausula-sat
+                    (cons primera-clausula otras-clausulas))))
+
+          (validar-instancia-sat num-vars clausulas)
+
+          (instancia-sat-valor num-vars clausulas))))))
+
 
 ;; -----------------------------------------------------------------------------
 ;; Ambientes y referencias (fase 0)
@@ -452,6 +548,18 @@
 ;; Valores
 ;;   escalares, el valor interno "sin valor" y la impresión de valores
 ;; -----------------------------------------------------------------------------
+
+;; --------------------------------------------------
+;; Persona 4: Representacion interna de SAT
+;; --------------------------------------------------
+
+;; Una instancia SAT contiene la cantidad de variables
+;; y una lista de clausulas.
+
+(define-datatype valor-sat valor-sat?
+  (instancia-sat-valor
+    (num-vars integer?)
+    (clausulas list?)))
 
 ;; un valor "sin valor"
 (define sin-valor 'void)
