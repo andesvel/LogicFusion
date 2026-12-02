@@ -1121,3 +1121,17 @@
 
 ;; Funciones de cadenas
 (scan&parse "GLOBALS { } PROGRAM { proc main() { longitud(\"hola\"); concatenar(\"a\", \"b\", \"c\"); } }")
+
+;; Tipos compuestos y literales de estructuras (Persona 3)
+(scan&parse "GLOBALS { list<int> a = (1, 2, 3); list<float> b = empty; vector<int> v = [1, 2]; vector<float> w = []; } PROGRAM { proc main() { a; } }")
+(scan&parse "GLOBALS { dict<string, int> d = {\"Juan\": 25, \"Ana\": 30}; dict<string, list<int>> e = {}; } PROGRAM { proc main() { d; } }")
+
+;; Primitivas de listas
+(scan&parse "GLOBALS { list<int> nums = (10, 20, 30); } PROGRAM { proc main() { empty?(nums); make-list(1, empty); list?(nums); head(nums); tail(nums); append(nums, nums); ref-list(nums, 1); length(nums); } }")
+
+;; Primitivas de vectores
+(scan&parse "GLOBALS { vector<int> v = make-vector(3); } PROGRAM { proc main() { vector?(v); ref-vector(v, 0); set-vector(v, 0, 5); append-vector(v, 40); } }")
+(scan&parse "GLOBALS { vector<int> v = [10, 20, 30, 40]; } PROGRAM { proc main() { delete-val-vector(v, 1); delete-val-vector[v, 0]; insert-val-vector(v, 1, -5); insert-val-vector[v, 0, 7]; } }")
+
+;; Primitivas de diccionarios
+(scan&parse "GLOBALS { dict<string, int> d = create-dict(); dict<string, int> e = make-dict(); } PROGRAM { proc main() { dict?(d); set-dict(d, \"edad\", 34); append-dict(d, \"a\", 1); ref-dict(d, \"edad\"); keys(d); keys-dict(d); values(d); values-dict(d); } }")
