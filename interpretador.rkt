@@ -536,6 +536,17 @@
       ((number? val) (number->string val))
       ((string? val) val)
       ((list? val) (string-append "(" (string-join (map valor->texto val) ", ") ")"))
+
+      ;; Persona 3
+      ((vector-lf? val) (string-append "[" (string-join (map valor->texto (vector-elementos val)) ", ") "]"))
+      ((dict-lf? val)
+        (string-append "{"
+                       (string-join (map (lambda (par)
+                                           (string-append (valor->texto (car par)) ": " (valor->texto (cdr par))))
+                                         (dict-pares val))
+                                    ", ")
+                       "}"))
+
       ((boolean? val) (if val "True" "False"))
       ((eq? val sin-valor) "")
       (else (eopl:error "valor->texto: valor no soportado: " val))
