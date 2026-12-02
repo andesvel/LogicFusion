@@ -85,7 +85,7 @@
 
     ;; ---- Fase 0: estructura del programa ----
     ;;   GLOBALS { declaraciones } PROGRAM { proc main() { expresiones } }
-    (programa ("GLOBALS" "{" (arbno declaracion ";") "}" "PROGRAM" "{" "proc" "main" "(" ")" "{" (arbno expresion ";") "}" "}") un-programa)
+    (programa ("GLOBALS" "{" (arbno declaracion ";") "}" "PROGRAM" "{" "proc" "main" "(" ")" "{" cuerpo "}" "}")un-programa)
 
     ;; ---- Fase 0: expresiones básicas ----
     ;; Literales
@@ -147,6 +147,54 @@
     ;; Primitivas de función
     (primitiva-funcion ("concatenar") primitiva-concat)
     (primitiva-funcion ("longitud") primitiva-longitud)
+    
+    ;; ---- Persona 2: procedimientos y control ----
+
+    (tipo ("proc") tipo-proc)
+    
+    (parametro (tipo identificador) parametro-tipado)
+
+    (expresion
+      ("lambda" "(" (separated-list parametro ",") ")"
+               "{" cuerpo "}")
+      lambda-exp)
+
+    (resto-identificador
+      ("(" (separated-list expresion ",") ")")
+      llamada-id)
+
+    (cuerpo
+      ((arbno expresion ";") retorno)
+      cuerpo-exp)
+
+    (retorno () sin-retorno)
+
+    (retorno ("return" expresion ";") con-retorno)
+
+    (expresion
+      ("if" expresion "{" cuerpo "}"
+       "else" "{" cuerpo "}")
+      if-exp)
+
+    (expresion
+      ("switch" expresion "{"
+        (arbno caso-switch)
+        "default" ":" "{" cuerpo "}" "}")
+      switch-exp)
+
+    (caso-switch
+      ("case" expresion ":" "{" cuerpo "}")
+      un-caso)
+
+    (expresion
+     ("while" expresion "{"
+       (arbno expresion ";") "}")
+     while-exp)
+
+    (expresion
+      ("for" "(" expresion ";" expresion ";" expresion ")"
+       "{" (arbno expresion ";") "}")
+      for-exp)
 
     
     ;; ---- Persona 3: estructuras de datos ----
@@ -259,6 +307,7 @@
           ((string? val) val)
           ((boolean? val) (if val 'True 'False))
           ((list? val) (map valor->salida val))
+          ((procedimiento-lf? val) "<proc>")
 
           ;; Persona 3: vectores y diccionarios se muestran como texto: [1, 2] y {a: 1}
           ((vector-lf? val) (valor->texto val))
@@ -281,48 +330,197 @@
   (lambda (pgm)
     (cases programa pgm
       (un-programa (decls body)
-        (let ((env-con-globales (cargar-globales decls (extender-ambiente (ambiente-inicial)))))
-          ;; si body es una lista de expresiones, se usa un loop para evaluarlas secuencialmente
-          (if (null? body)
-              sin-valor
-              (let loop ((acc (evaluar-expresion (car body) env-con-globales))
-                         (exps (cdr body)))
-                (if (null? exps)
-                    acc
-                    (loop (evaluar-expresion (car exps) env-con-globales)
-                          (cdr exps)
+        (let ((env-con-globales
+                (cargar-globales
+                  decls
+                  (extender-ambiente
+                    (ambiente-inicial)
                     )
+                  )
                 )
               )
+          (evaluar-cuerpo body env-con-globales)
           )
         )
       )
     )
   )
-)
+
+(define sin-inicializar 'sin-inicializar)
 
 ;; cargar-globales: <declaraciones> <ambiente> -> <ambiente>
 (define cargar-globales
   (lambda (decls env)
-    (if (null? decls)
+    (let ((env-completo
+           (let reservar ((resto decls) (amb env))
+             (if (null? resto)
+                 amb
+                 (cases declaracion (car resto)
+                   (declaracion-const (tipo id exp)
+                     (reservar
+                       (cdr resto)
+                       (agregar-constante
+                         id tipo sin-inicializar amb)))
+                   (declaracion-typed (tipo id exp)
+                     (reservar
+                       (cdr resto)
+                       (agregar-variable
+                         id tipo sin-inicializar amb))))))))
+
+      (let inicializar ((resto decls))
+        (if (null? resto)
+            env-completo
+            (begin
+              (cases declaracion (car resto)
+                (declaracion-const (tipo id exp)
+                  (let ((val
+                         (evaluar-expresion exp env-completo)))
+                    (primitive-setref!
+                      (binding-ref
+                        (apply-env-binding env-completo id))
+                      (ajustar-estructura tipo val))))
+
+                (declaracion-typed (tipo id exp)
+                  (let ((val
+                         (evaluar-expresion exp env-completo)))
+                    (primitive-setref!
+                      (binding-ref
+                        (apply-env-binding env-completo id))
+                      (ajustar-estructura tipo val)))))
+              (inicializar (cdr resto))))))))
+
+;; Persona 2: Representacion de procedimientos
+
+(define-datatype procedimiento-lf procedimiento-lf?
+  (clausura
+    (parametros list?)
+    (body cuerpo?)
+    (env environment?)))
+
+(define evaluar-secuencia
+  (lambda (exps env)
+    (let loop ((resto exps)
+               (ultimo sin-valor))
+      (if (null? resto)
+          ultimo
+          (loop
+            (cdr resto)
+            (evaluar-expresion (car resto) env))))))
+
+(define evaluar-cuerpo
+  (lambda (body env)
+    (cases cuerpo body
+      (cuerpo-exp (exps ret)
+        (let ((ultimo (evaluar-secuencia exps env)))
+          (cases retorno ret
+            (sin-retorno () ultimo)
+            (con-retorno (exp)
+              (evaluar-expresion exp env))))))))
+
+(define ligar-parametros
+  (lambda (params vals env)
+    (if (null? params)
         env
-        (let ((decl (car decls)))
-          (cases declaracion decl
-            (declaracion-const (tipo id exp)
-              (let ((val (evaluar-expresion exp env)))
-               (cargar-globales (cdr decls) (agregar-constante id tipo (ajustar-estructura tipo val) env))
-              )
-            )
-            (declaracion-typed (tipo id exp)
-              (let ((val (evaluar-expresion exp env)))
-                (cargar-globales (cdr decls) (agregar-variable id tipo (ajustar-estructura tipo val) env))
-              )
-            )
-          )
-        )
-    )
-  )
-)
+        (cases parametro (car params)
+          (parametro-tipado (tipo id)
+            (let ((val
+                    (ajustar-valor-a-tipo
+                      (tipo->sexp tipo)
+                      (car vals))))
+              (ligar-parametros
+                (cdr params)
+                (cdr vals)
+                (agregar-variable id tipo val env))))))))
+
+(define aplicar-procedimiento
+  (lambda (proc vals)
+    (if (not (procedimiento-lf? proc))
+        (eopl:error 'llamada
+          "El valor no es un procedimiento")
+        (cases procedimiento-lf proc
+          (clausura (params body env-declaracion)
+            (if (= (length params) (length vals))
+                (evaluar-cuerpo
+                  body
+                  (ligar-parametros
+                    params
+                    vals
+                    (extender-ambiente env-declaracion)))
+                (eopl:error 'llamada
+                  "Se esperaban ~s argumentos y llegaron ~s"
+                  (length params)
+                  (length vals))))))))
+(define valor-verdad?
+  (lambda (val)
+    (cond
+      ((boolean? val) val)
+      ((number? val) (not (zero? val)))
+      (else
+        (eopl:error 'condicion
+          "Se esperaba un numero o booleano, llego ~s"
+          val)))))
+
+(define coinciden-switch?
+  (lambda (a b)
+    (cond
+      ((and (number? a) (number? b))
+       (= a b))
+
+      ((and (boolean? a) (boolean? b))
+       (eqv? a b))
+
+      ((and (string? a) (string? b))
+       (string=? a b))
+
+      ((or (and (boolean? a) (number? b))
+           (and (number? a) (boolean? b)))
+       (eopl:error 'switch
+         "No se puede comparar un booleano con un numero"))
+
+      ((and (or (number? a) (boolean? a) (string? a))
+            (or (number? b) (boolean? b) (string? b)))
+       #f)
+
+      (else
+        (eopl:error 'switch
+          "Solo se comparan numeros, booleanos y cadenas")))))
+
+(define evaluar-switch
+  (lambda (val casos defecto env)
+    (if (null? casos)
+        (evaluar-cuerpo defecto env)
+        (cases caso-switch (car casos)
+          (un-caso (exp body)
+            (if (coinciden-switch?
+                  val
+                  (evaluar-expresion exp env))
+                (evaluar-cuerpo body env)
+                (evaluar-switch
+                  val
+                  (cdr casos)
+                  defecto
+                  env)))))))
+
+(define evaluar-while
+  (lambda (condicion exps env)
+    (if (valor-verdad?
+          (evaluar-expresion condicion env))
+        (begin
+          (evaluar-secuencia exps env)
+          (evaluar-while condicion exps env))
+        sin-valor)))
+
+(define evaluar-for
+  (lambda (inicio condicion actualizacion exps env)
+    (evaluar-expresion inicio env)
+    (let loop ()
+      (if (valor-verdad?
+            (evaluar-expresion condicion env))
+          (begin
+            (evaluar-secuencia exps env)
+            (evaluar-expresion actualizacion env)
+            (loop))
+          sin-valor))))
 
 ;; --------------------------------------------------
 ;; Persona 4: Conversion de clausulas y literales SAT
@@ -500,11 +698,51 @@
       (true-lit () #t)
       (false-lit () #f)
       (var-exp (id resto)
-          (cases resto-identificador resto
-            (sola-id () (buscar-variable id env))
-            (asignacion-id (exp-rhs)
-              (let ((val2 (evaluar-expresion exp-rhs env)))
-                (asignar-variable id val2 env)))))
+        (cases resto-identificador resto
+          (sola-id ()
+            (buscar-variable id env))
+
+          (asignacion-id (exp-rhs)
+            (let ((val2 (evaluar-expresion exp-rhs env)))
+              (asignar-variable id val2 env)))
+
+          (llamada-id (args)
+            (let* ((proc (buscar-variable id env))
+                   (vals
+                     (map
+                       (lambda (e)
+                         (evaluar-expresion e env))
+                       args)))
+              (aplicar-procedimiento proc vals)))))
+
+      ;; Persona 2: Procedimientos y control
+
+      (lambda-exp (params body)
+        (clausura params body env))
+
+      (if-exp (condicion entonces si-no)
+        (if (valor-verdad?
+              (evaluar-expresion condicion env))
+            (evaluar-cuerpo entonces env)
+            (evaluar-cuerpo si-no env)))
+
+      (switch-exp (exp casos defecto)
+        (evaluar-switch
+          (evaluar-expresion exp env)
+          casos
+          defecto
+          env))
+
+      (while-exp (condicion exps)
+        (evaluar-while condicion exps env))
+
+      (for-exp (inicio condicion actualizacion exps)
+        (evaluar-for
+          inicio
+          condicion
+          actualizacion
+          exps
+          env))
                 
       (agrupacion-exp (exp resto)
         (let ((val1 (evaluar-expresion exp env)))
@@ -687,12 +925,19 @@
   (lambda (id env)
     (let ((b (apply-env-binding env id)))
       (if b
-          (primitive-deref (binding-ref b))
-          (eopl:error "Variable no declarada: " id)
+          (let ((val
+                  (primitive-deref
+                    (binding-ref b))))
+            (if (eq? val sin-inicializar)
+                (eopl:error 'buscar-variable
+                  "Variable sin inicializar: ~s" id)
+                val))
+          (eopl:error 'buscar-variable
+            "Variable no declarada: ~s" id)
+          )
       )
     )
   )
-)
 
 ;; asignar-variable: <identificador> <valor> <ambiente> -> <ambiente>
 (define asignar-variable
@@ -702,14 +947,30 @@
           (let ((ref (binding-ref binding))
                 (is-const? (binding-const? binding))
                 (tipo (binding-tipo binding)))
-            (if is-const?
-                (eopl:error "No se puede asignar a una constante: " id)
-                (begin (primitive-setref! ref (ajustar-estructura tipo val)) sin-valor)))
-          (eopl:error "Variable no declarada: " id)
+
+            (cond
+              (is-const?
+                (eopl:error 'asignar-variable
+                  "No se puede asignar a una constante: ~s"
+                  id))
+
+              ((eq? (primitive-deref ref) sin-inicializar)
+                (eopl:error 'asignar-variable
+                  "Variable sin inicializar: ~s" id))
+
+              (else
+                (begin
+                  (primitive-setref!
+                    ref
+                    (ajustar-estructura tipo val))
+                  sin-valor))))
+
+          (eopl:error 'asignar-variable
+            "Variable no declarada: ~s" id)
+          )
       )
     )
   )
-)
 
 ;; primitive-deref: <reference> -> <scheme-value>
 (define primitive-deref
@@ -764,6 +1025,7 @@
                        "}"))
 
       ((boolean? val) (if val "True" "False"))
+      ((procedimiento-lf? val) "<proc>")
       ((eq? val sin-valor) "")
       (else (eopl:error "valor->texto: valor no soportado: " val))
     )
@@ -1007,6 +1269,7 @@
       (tipo-bool () 'bool)
       (tipo-void () 'void)
       (tipo-sat () 'sat)
+      (tipo-proc () 'proc)
       (tipo-list (t1) (list 'list (tipo->sexp t1)))
       (tipo-vector (t1) (list 'vector (tipo->sexp t1)))
       (tipo-dict (t1 t2) (list 'dict (tipo->sexp t1) (tipo->sexp t2))))))
@@ -1021,7 +1284,8 @@
 (define ajustar-estructura
   (lambda (t val)
     (let ((t-sexp (tipo->sexp t)))
-      (if (tipo-compuesto? t-sexp)
+      (if (or (tipo-compuesto? t-sexp)
+              (eq? t-sexp 'proc))
           (ajustar-valor-a-tipo t-sexp val)
           val))))
 
@@ -1044,6 +1308,10 @@
         (if (boolean? val) val (error-tipo t val)))
       ((eq? t 'sat)
         (if (valor-sat? val) val (error-tipo t val)))
+      ((eq? t 'proc)
+        (if (procedimiento-lf? val)
+         val
+        (error-tipo t val)))
       ((eq? (car t) 'list)
         (if (list? val)
             (map (lambda (e) (ajustar-valor-a-tipo (cadr t) e)) val)
@@ -1386,3 +1654,78 @@
       solve(FNC 1 ((1)));
     }
   }")
+
+;; Persona 2: Ejemplos de procedimientos y control
+
+;; Declaracion e invocacion de procedimientos
+
+(scan&parse
+  "GLOBALS {
+     proc f = lambda(int x) {
+       return (x + 1);
+     };
+   }
+   PROGRAM {
+     proc main() {
+       f(2);
+     }
+   }")
+
+;; Condicional if/else
+
+(scan&parse
+  "GLOBALS {}
+   PROGRAM {
+     proc main() {
+       if True {
+         return 1;
+       } else {
+         2;
+       };
+     }
+   }")
+
+;; Switch
+
+(scan&parse
+  "GLOBALS {}
+   PROGRAM {
+     proc main() {
+       switch 2 {
+         case 1: {
+           10;
+         }
+         default: {
+           20;
+         }
+       };
+     }
+   }")
+
+;; While
+
+(scan&parse
+  "GLOBALS {
+     int i = 0;
+   }
+   PROGRAM {
+     proc main() {
+       while (i < 3) {
+         i -> (i + 1);
+       };
+     }
+   }")
+
+;; For
+
+(scan&parse
+  "GLOBALS {
+     int i = 0;
+   }
+   PROGRAM {
+     proc main() {
+       for (i -> 0; (i < 3); i -> (i + 1)) {
+         i;
+       };
+     }
+   }")
