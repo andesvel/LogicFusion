@@ -665,6 +665,426 @@
   )
 )
 
+;; -----------------------------------------------------------------------------
+;; Estructuras de datos (Persona 3)
+;;   listas: listas de Racket, inmutables (adendo 5)
+;;   vectores y diccionarios: datos propios con su tipo y contenido mutable
+;;   (adendos 6 y 7)
+;; -----------------------------------------------------------------------------
+
+;; Celda: vector de Racket de una posición. Los campos de define-datatype no
+;; se pueden modificar, así que lo que cambia (el tipo, que se recibe al
+;; declarar, y el contenido) se guarda en una celda, como las referencias.
+(define nueva-celda (lambda (v) (vector v)))
+(define celda-valor (lambda (c) (vector-ref c 0)))
+(define celda-cambiar! (lambda (c v) (vector-set! c 0 v)))
+
+;; vector-lf: tipo de los elementos (#f mientras no lo tenga) y lista de elementos
+;; dict-lf: (tipo-clave . tipo-valor) (#f mientras no lo tenga) y lista de pares
+;;          (clave . valor) en orden de inserción
+(define-datatype estructura estructura?
+  (un-vector (tipo vector?)
+             (elementos vector?))
+  (un-dict (tipos vector?)
+           (pares vector?)))
+
+;; vector-lf?: <scheme-value> -> <boolean>
+(define vector-lf?
+  (lambda (v)
+    (and (estructura? v)
+         (cases estructura v
+           (un-vector (tipo elementos) #t)
+           (un-dict (tipos pares) #f)))))
+
+;; dict-lf?: <scheme-value> -> <boolean>
+(define dict-lf?
+  (lambda (v)
+    (and (estructura? v)
+         (cases estructura v
+           (un-vector (tipo elementos) #f)
+           (un-dict (tipos pares) #t)))))
+
+;; crear-vector: <list<scheme-value>> -> <vector-lf>
+(define crear-vector
+  (lambda (elems)
+    (un-vector (nueva-celda #f) (nueva-celda elems))))
+
+;; crear-dict: <list<clave>> <list<valor>> -> <dict-lf>
+;; Las claves deben ser únicas.
+(define crear-dict
+  (lambda (claves valores)
+    (let loop ((ks claves) (vs valores) (pares '()))
+      (cond
+        ((null? ks) (un-dict (nueva-celda #f) (nueva-celda (reverse pares))))
+        ((assoc (car ks) pares) (eopl:error 'dict "Clave repetida: ~s" (car ks)))
+        (else (loop (cdr ks) (cdr vs) (cons (cons (car ks) (car vs)) pares)))))))
+
+;; Accesores. Validan que el valor sea del tipo de estructura esperado.
+(define verificar-vector
+  (lambda (nombre v)
+    (if (vector-lf? v) v (eopl:error nombre "Se esperaba un vector y llegó ~s" v))))
+
+(define verificar-dict
+  (lambda (nombre d)
+    (if (dict-lf? d) d (eopl:error nombre "Se esperaba un diccionario y llegó ~s" d))))
+
+(define vector-celda-tipo
+  (lambda (v) (cases estructura v (un-vector (tipo elementos) tipo) (un-dict (tipos pares) #f))))
+(define vector-celda-elementos
+  (lambda (v) (cases estructura v (un-vector (tipo elementos) elementos) (un-dict (tipos pares) #f))))
+(define dict-celda-tipos
+  (lambda (d) (cases estructura d (un-vector (tipo elementos) #f) (un-dict (tipos pares) tipos))))
+(define dict-celda-pares
+  (lambda (d) (cases estructura d (un-vector (tipo elementos) #f) (un-dict (tipos pares) pares))))
+
+(define vector-elementos (lambda (v) (celda-valor (vector-celda-elementos v))))
+(define vector-tipo (lambda (v) (celda-valor (vector-celda-tipo v))))
+(define dict-pares (lambda (d) (celda-valor (dict-celda-pares d))))
+(define dict-tipos (lambda (d) (celda-valor (dict-celda-tipos d))))
+
+;; argumentos: <symbol> <number> <list> -> <list>
+;; Verifica la cantidad de argumentos de una primitiva y los devuelve.
+(define argumentos
+  (lambda (nombre n vals)
+    (if (= (length vals) n)
+        vals
+        (eopl:error nombre "Se esperaban ~s argumentos y llegaron ~s" n (length vals)))))
+
+;; posicion-valida: <symbol> <scheme-value> <number> -> <number>
+;; pos debe ser un entero entre 0 y limite - 1.
+(define posicion-valida
+  (lambda (nombre pos limite)
+    (if (and (integer? pos) (exact? pos) (>= pos 0) (< pos limite))
+        pos
+        (eopl:error nombre "Posición fuera de rango: ~s (tamaño ~s)" pos limite))))
+
+;; Auxiliares de listas de Racket por posición
+(define quitar-en
+  (lambda (lst pos)
+    (if (= pos 0) (cdr lst) (cons (car lst) (quitar-en (cdr lst) (- pos 1))))))
+
+(define insertar-en
+  (lambda (lst pos val)
+    (if (= pos 0) (cons val lst) (cons (car lst) (insertar-en (cdr lst) (- pos 1) val)))))
+
+(define cambiar-en
+  (lambda (lst pos val)
+    (if (= pos 0) (cons val (cdr lst)) (cons (car lst) (cambiar-en (cdr lst) (- pos 1) val)))))
+
+;; ---- Tipos de las estructuras ----
+
+;; tipo->sexp: <tipo> -> <s-expression>
+;; Pasa el tipo del árbol a una forma fácil de comparar con equal?:
+;; int, float, ..., (list T), (vector T), (dict K V)
+(define tipo->sexp
+  (lambda (t)
+    (cases tipo t
+      (tipo-int () 'int)
+      (tipo-float () 'float)
+      (tipo-string () 'string)
+      (tipo-bool () 'bool)
+      (tipo-void () 'void)
+      (tipo-list (t1) (list 'list (tipo->sexp t1)))
+      (tipo-vector (t1) (list 'vector (tipo->sexp t1)))
+      (tipo-dict (t1 t2) (list 'dict (tipo->sexp t1) (tipo->sexp t2))))))
+
+;; tipo-compuesto?: <s-expression> -> <boolean>
+(define tipo-compuesto?
+  (lambda (t) (pair? t)))
+
+;; ajustar-estructura: <tipo> <scheme-value> -> <scheme-value>
+;; Se llama al declarar y al asignar. Solo actúa con tipos compuestos; los
+;; tipos simples los valida la Persona 1.
+(define ajustar-estructura
+  (lambda (t val)
+    (let ((t-sexp (tipo->sexp t)))
+      (if (tipo-compuesto? t-sexp)
+          (ajustar-valor-a-tipo t-sexp val)
+          val))))
+
+;; ajustar-valor-a-tipo: <s-expression> <scheme-value> -> <scheme-value>
+;; Verifica que val sea del tipo t y devuelve el valor que se guarda:
+;;   - un int en una posición float se convierte a float (como float x = 20)
+;;   - un vector o diccionario sin tipo lo recibe aquí
+;;   - void acepta cualquier valor
+(define ajustar-valor-a-tipo
+  (lambda (t val)
+    (cond
+      ((eq? t 'void) val)
+      ((eq? t 'int)
+        (if (and (integer? val) (exact? val)) val (error-tipo t val)))
+      ((eq? t 'float)
+        (if (real? val) (exact->inexact val) (error-tipo t val)))
+      ((eq? t 'string)
+        (if (string? val) val (error-tipo t val)))
+      ((eq? t 'bool)
+        (if (boolean? val) val (error-tipo t val)))
+      ((eq? (car t) 'list)
+        (if (list? val)
+            (map (lambda (e) (ajustar-valor-a-tipo (cadr t) e)) val)
+            (error-tipo t val)))
+      ((eq? (car t) 'vector)
+        (if (vector-lf? val) (ajustar-vector (cadr t) val) (error-tipo t val)))
+      ((eq? (car t) 'dict)
+        (if (dict-lf? val) (ajustar-dict (cadr t) (caddr t) val) (error-tipo t val)))
+      (else (error-tipo t val)))))
+
+;; ajustar-vector: <s-expression> <vector-lf> -> <vector-lf>
+;; Si el vector ya tiene tipo, debe ser el mismo. Si no, valida sus elementos,
+;; reemplaza las posiciones vacías de make-vector por el valor inicial del
+;; tipo y le asigna el tipo. Se modifica el mismo objeto.
+(define ajustar-vector
+  (lambda (t-elem v)
+    (let ((actual (vector-tipo v)))
+      (cond
+        ((not actual)
+          (celda-cambiar! (vector-celda-elementos v)
+                          (map (lambda (e) (ajustar-elemento t-elem e)) (vector-elementos v)))
+          (celda-cambiar! (vector-celda-tipo v) t-elem)
+          v)
+        ((equal? actual t-elem) v)
+        (else (eopl:error 'tipos "Se esperaba vector<~s> y llegó vector<~s>" t-elem actual))))))
+
+;; ajustar-dict: <s-expression> <s-expression> <dict-lf> -> <dict-lf>
+(define ajustar-dict
+  (lambda (t-clave t-valor d)
+    (let ((actual (dict-tipos d)))
+      (cond
+        ((not actual)
+          (celda-cambiar! (dict-celda-pares d)
+                          (map (lambda (par)
+                                 (cons (ajustar-valor-a-tipo t-clave (car par))
+                                       (ajustar-valor-a-tipo t-valor (cdr par))))
+                               (dict-pares d)))
+          (celda-cambiar! (dict-celda-tipos d) (cons t-clave t-valor))
+          d)
+        ((equal? actual (cons t-clave t-valor)) d)
+        (else (eopl:error 'tipos "Se esperaba dict<~s, ~s> y llegó dict<~s, ~s>"
+                          t-clave t-valor (car actual) (cdr actual)))))))
+
+;; ajustar-elemento: como ajustar-valor-a-tipo, pero una posición vacía
+;; (creada por make-vector) toma el valor inicial del tipo.
+(define ajustar-elemento
+  (lambda (t val)
+    (if (eq? val sin-valor)
+        (valor-inicial t)
+        (ajustar-valor-a-tipo t val))))
+
+;; valor-inicial: <s-expression> -> <scheme-value>
+;; Valor con que make-vector llena sus posiciones según el tipo declarado.
+(define valor-inicial
+  (lambda (t)
+    (cond
+      ((eq? t 'int) 0)
+      ((eq? t 'float) 0.0)
+      ((eq? t 'string) "")
+      ((eq? t 'bool) #f)
+      ((eq? t 'void) sin-valor)
+      ((eq? (car t) 'list) '())
+      ((eq? (car t) 'vector) (ajustar-vector (cadr t) (crear-vector '())))
+      (else (ajustar-dict (cadr t) (caddr t) (crear-dict '() '()))))))
+
+;; error-tipo: <s-expression> <scheme-value> -> error
+(define error-tipo
+  (lambda (t val)
+    (eopl:error 'tipos "El valor ~s no es de tipo ~s" val t)))
+
+;; ---- Listas (adendo 5) ----
+;; Son listas de Racket: ninguna operación modifica la lista original.
+
+;; verificar-lista: <symbol> <scheme-value> -> <list>
+(define verificar-lista
+  (lambda (nombre lst)
+    (if (list? lst) lst (eopl:error nombre "Se esperaba una lista y llegó ~s" lst))))
+
+;; lista-vacia?: True solo con la lista vacía (README)
+(define lista-vacia?
+  (lambda (v) (null? v)))
+
+;; clase: <scheme-value> -> <symbol>
+;; Tipo del valor en tiempo de ejecución, para comparar elementos de listas.
+(define clase
+  (lambda (v)
+    (cond
+      ((and (integer? v) (exact? v)) 'int)
+      ((real? v) 'float)
+      ((string? v) 'string)
+      ((boolean? v) 'bool)
+      ((list? v) 'list)
+      ((vector-lf? v) 'vector)
+      ((dict-lf? v) 'dict)
+      (else 'otro))))
+
+;; clase-de-lista: <list> -> <symbol|#f>
+;; Clase común de los elementos, o #f si está vacía o mezcla tipos
+;; (una list<void> puede mezclarlos).
+(define clase-de-lista
+  (lambda (lst)
+    (if (null? lst)
+        #f
+        (let ((c (clase (car lst))))
+          (if (todos-de-clase? c (cdr lst)) c #f)))))
+
+;; todos-de-clase?: <symbol> <list> -> <boolean>
+(define todos-de-clase?
+  (lambda (c lst)
+    (cond
+      ((null? lst) #t)
+      ((eq? (clase (car lst)) c) (todos-de-clase? c (cdr lst)))
+      (else #f))))
+
+;; verificar-mismo-tipo: los elementos que se combinan deben ser del mismo
+;; tipo. Las listas no guardan su tipo, así que se compara la clase de los
+;; elementos cuando ambas partes son homogéneas.
+(define verificar-mismo-tipo
+  (lambda (nombre c1 c2)
+    (if (and c1 c2 (not (eq? c1 c2)))
+        (eopl:error nombre "Los elementos deben ser del mismo tipo: ~s y ~s" c1 c2)
+        #t)))
+
+;; lista-agregar (make-list): agrega elem al inicio de lst
+(define lista-agregar
+  (lambda (elem lst)
+    (verificar-lista 'make-list lst)
+    (verificar-mismo-tipo 'make-list (clase elem) (clase-de-lista lst))
+    (cons elem lst)))
+
+;; lista-head: primer elemento. Error con lista vacía.
+(define lista-head
+  (lambda (lst)
+    (verificar-lista 'head lst)
+    (if (null? lst) (eopl:error 'head "La lista está vacía") (car lst))))
+
+;; lista-tail: lista sin el primer elemento. Error con lista vacía.
+(define lista-tail
+  (lambda (lst)
+    (verificar-lista 'tail lst)
+    (if (null? lst) (eopl:error 'tail "La lista está vacía") (cdr lst))))
+
+;; lista-append: nueva lista con los elementos de ambas
+(define lista-append
+  (lambda (l1 l2)
+    (verificar-lista 'append l1)
+    (verificar-lista 'append l2)
+    (verificar-mismo-tipo 'append (clase-de-lista l1) (clase-de-lista l2))
+    (append l1 l2)))
+
+;; lista-ref (ref-list): elemento en la posición pos, desde 0
+(define lista-ref
+  (lambda (lst pos)
+    (verificar-lista 'ref-list lst)
+    (list-ref lst (posicion-valida 'ref-list pos (length lst)))))
+
+;; lista-length (length): cantidad de elementos
+(define lista-length
+  (lambda (lst)
+    (length (verificar-lista 'length lst))))
+
+;; ---- Vectores (adendo 7) ----
+;; Las operaciones que modifican cambian el mismo objeto y retornan void.
+
+;; ajustar-a-vector: valida val con el tipo de elementos del vector, si ya lo tiene
+(define ajustar-a-vector
+  (lambda (v val)
+    (let ((t (vector-tipo v)))
+      (if t (ajustar-valor-a-tipo t val) val))))
+
+;; vector-crear-tamano (make-vector): vector de n posiciones vacías. Al
+;; declararse, toman el valor inicial del tipo (0, 0.0, "", False...).
+(define vector-crear-tamano
+  (lambda (n)
+    (if (and (integer? n) (exact? n) (>= n 0))
+        (crear-vector (let loop ((i 0)) (if (= i n) '() (cons sin-valor (loop (+ i 1))))))
+        (eopl:error 'make-vector "El tamaño debe ser un entero no negativo: ~s" n))))
+
+;; vector-ref-lf (ref-vector)
+(define vector-ref-lf
+  (lambda (v pos)
+    (verificar-vector 'ref-vector v)
+    (let ((elems (vector-elementos v)))
+      (list-ref elems (posicion-valida 'ref-vector pos (length elems))))))
+
+;; vector-set-lf! (set-vector)
+(define vector-set-lf!
+  (lambda (v pos val)
+    (verificar-vector 'set-vector v)
+    (let ((elems (vector-elementos v)))
+      (posicion-valida 'set-vector pos (length elems))
+      (celda-cambiar! (vector-celda-elementos v) (cambiar-en elems pos (ajustar-a-vector v val)))
+      sin-valor)))
+
+;; vector-agregar! (append-vector): agrega val al final
+(define vector-agregar!
+  (lambda (v val)
+    (verificar-vector 'append-vector v)
+    (celda-cambiar! (vector-celda-elementos v)
+                    (append (vector-elementos v) (list (ajustar-a-vector v val))))
+    sin-valor))
+
+;; vector-eliminar! (delete-val-vector): quita la posición pos; los elementos
+;; de la derecha se corren una posición a la izquierda
+(define vector-eliminar!
+  (lambda (v pos)
+    (verificar-vector 'delete-val-vector v)
+    (let ((elems (vector-elementos v)))
+      (posicion-valida 'delete-val-vector pos (length elems))
+      (celda-cambiar! (vector-celda-elementos v) (quitar-en elems pos))
+      sin-valor)))
+
+;; vector-insertar! (insert-val-vector): inserta val en pos; los elementos
+;; desde pos se corren una posición a la derecha. pos puede ser el tamaño
+;; del vector, para insertar al final.
+(define vector-insertar!
+  (lambda (v pos val)
+    (verificar-vector 'insert-val-vector v)
+    (let ((elems (vector-elementos v)))
+      (posicion-valida 'insert-val-vector pos (+ (length elems) 1))
+      (celda-cambiar! (vector-celda-elementos v) (insertar-en elems pos (ajustar-a-vector v val)))
+      sin-valor)))
+
+;; evaluar-argumentos-vector: <argumentos-vector> <ambiente> -> <list>
+;; Evalúa los argumentos de delete-val-vector e insert-val-vector, vengan
+;; con (...) o con [...].
+(define evaluar-argumentos-vector
+  (lambda (args env)
+    (cases argumentos-vector args
+      (argumentos-parentesis (exps) (map (lambda (e) (evaluar-expresion e env)) exps))
+      (argumentos-corchetes (exps) (map (lambda (e) (evaluar-expresion e env)) exps)))))
+
+;; ---- Diccionarios (adendo 6) ----
+
+;; dict-ref (ref-dict): valor de la clave. Error si no existe.
+(define dict-ref
+  (lambda (d clave)
+    (verificar-dict 'ref-dict d)
+    (let ((par (assoc clave (dict-pares d))))
+      (if par (cdr par) (eopl:error 'ref-dict "La clave no existe: ~s" clave)))))
+
+;; dict-set! (set-dict, append-dict): agrega la clave o cambia su valor.
+;; Si el diccionario ya tiene tipo, la clave y el valor deben respetarlo.
+(define dict-set!
+  (lambda (d clave valor)
+    (verificar-dict 'set-dict d)
+    (let* ((tipos (dict-tipos d))
+           (k (if tipos (ajustar-valor-a-tipo (car tipos) clave) clave))
+           (v (if tipos (ajustar-valor-a-tipo (cdr tipos) valor) valor))
+           (pares (dict-pares d)))
+      (celda-cambiar! (dict-celda-pares d)
+                      (if (assoc k pares)
+                          (map (lambda (par) (if (equal? (car par) k) (cons k v) par)) pares)
+                          (append pares (list (cons k v)))))
+      sin-valor)))
+
+;; dict-claves (keys, keys-dict): lista de claves en orden de inserción
+(define dict-claves
+  (lambda (d)
+    (map car (dict-pares (verificar-dict 'keys d)))))
+
+;; dict-valores (values, values-dict): lista de valores en el mismo orden
+(define dict-valores
+  (lambda (d)
+    (map cdr (dict-pares (verificar-dict 'values d)))))
+
 
 ;; -----------------------------------------------------------------------------
 ;; Ejemplos scan&parse de cada producción (requisito del enunciado)
