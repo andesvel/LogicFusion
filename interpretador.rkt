@@ -330,7 +330,25 @@
       (primapp-func-exp (prim exps)
         (let ((vals (map (lambda (x) (evaluar-expresion x env)) exps)))
           (apply-primitiva-funcion prim vals)))
-          
+
+      ;; Persona 3: literales de estructuras. Nacen sin tipo y lo reciben
+      ;; al declararse (ver ajustar-valor-a-tipo).
+      (empty-lit () '())
+      (vector-lit (exps)
+        (crear-vector (map (lambda (e) (evaluar-expresion e env)) exps)))
+      (dict-lit (claves-exps valores-exps)
+        (crear-dict (map (lambda (e) (evaluar-expresion e env)) claves-exps)
+                    (map (lambda (e) (evaluar-expresion e env)) valores-exps)))
+      (delete-val-vector-exp (args)
+        (let ((vals (evaluar-argumentos-vector args env)))
+          (if (= (length vals) 2)
+              (vector-eliminar! (car vals) (cadr vals))
+              (eopl:error 'delete-val-vector "Se esperaban 2 argumentos (v, pos), llegaron ~s" (length vals)))))
+      (insert-val-vector-exp (args)
+        (let ((vals (evaluar-argumentos-vector args env)))
+          (if (= (length vals) 3)
+              (vector-insertar! (car vals) (cadr vals) (caddr vals))
+              (eopl:error 'insert-val-vector "Se esperaban 3 argumentos (v, pos, val), llegaron ~s" (length vals)))))    
       (locals-exp (decl-first decls-rest exps)
         (let* ((all-decls (cons decl-first decls-rest))
                (env-local (cargar-globales all-decls (extender-ambiente env))))
