@@ -147,6 +147,57 @@
     ;; Primitivas de función
     (primitiva-funcion ("concatenar") primitiva-concat)
     (primitiva-funcion ("longitud") primitiva-longitud)
+
+    
+    ;; ---- Persona 3: estructuras de datos ----
+    ;; Tipos compuestos. Adentro va tipo otra vez, así que se pueden anidar:
+    ;; dict<string, list<int>>
+    (tipo ("list" "<" tipo ">") tipo-list)
+    (tipo ("vector" "<" tipo ">") tipo-vector)
+    (tipo ("dict" "<" tipo "," tipo ">") tipo-dict)
+
+    ;; Literales. La lista (e1, e2, ...) ya la da lista-exp de la fase 0.
+    (expresion ("empty") empty-lit)                                              ;; lista vacía
+    (expresion ("[" (separated-list expresion ",") "]") vector-lit)              ;; [e1, e2, ...]
+    (expresion ("{" (separated-list expresion ":" expresion ",") "}") dict-lit)  ;; {k1: v1, k2: v2, ...}
+
+    ;; Primitivas de listas (adendo 5)
+    (primitiva-funcion ("empty?") primitiva-empty?)
+    (primitiva-funcion ("make-list") primitiva-make-list)
+    (primitiva-funcion ("list?") primitiva-list?)
+    (primitiva-funcion ("head") primitiva-head)
+    (primitiva-funcion ("tail") primitiva-tail)
+    (primitiva-funcion ("append") primitiva-append)
+    (primitiva-funcion ("ref-list") primitiva-ref-list)
+    (primitiva-funcion ("length") primitiva-length)
+
+    ;; Primitivas de vectores (adendo 7)
+    (primitiva-funcion ("vector?") primitiva-vector?)
+    (primitiva-funcion ("make-vector") primitiva-make-vector)
+    (primitiva-funcion ("ref-vector") primitiva-ref-vector)
+    (primitiva-funcion ("set-vector") primitiva-set-vector)
+    (primitiva-funcion ("append-vector") primitiva-append-vector)
+
+    ;; delete-val-vector e insert-val-vector aceptan (...) y [...].
+    ;; No pueden ser primitiva-funcion: SLLGEN es LL(1) y no admite dos
+    ;; producciones que empiecen igual. Por eso tienen su propio no terminal.
+    (expresion ("delete-val-vector" argumentos-vector) delete-val-vector-exp)
+    (expresion ("insert-val-vector" argumentos-vector) insert-val-vector-exp)
+    (argumentos-vector ("(" (separated-list expresion ",") ")") argumentos-parentesis)
+    (argumentos-vector ("[" (separated-list expresion ",") "]") argumentos-corchetes)
+
+    ;; Primitivas de diccionarios (adendo 6). Se aceptan los dos nombres
+    ;; del enunciado (ver README).
+    (primitiva-funcion ("dict?") primitiva-dict?)
+    (primitiva-funcion ("create-dict") primitiva-create-dict)
+    (primitiva-funcion ("make-dict") primitiva-create-dict)
+    (primitiva-funcion ("ref-dict") primitiva-ref-dict)
+    (primitiva-funcion ("set-dict") primitiva-set-dict)
+    (primitiva-funcion ("append-dict") primitiva-set-dict)
+    (primitiva-funcion ("keys") primitiva-keys)
+    (primitiva-funcion ("keys-dict") primitiva-keys)
+    (primitiva-funcion ("values") primitiva-values)
+    (primitiva-funcion ("values-dict") primitiva-values)
     )
   )
 ;; -----------------------------------------------------------------------------
