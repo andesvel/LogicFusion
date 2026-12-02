@@ -624,6 +624,30 @@
             (eopl:error "longitud: número incorrecto de argumentos: " (length vals))
         )
       )
+
+      ;; Persona 3: listas
+      (primitiva-empty? () (lista-vacia? (car (argumentos 'empty? 1 vals))))
+      (primitiva-make-list () (apply lista-agregar (argumentos 'make-list 2 vals)))
+      (primitiva-list? () (list? (car (argumentos 'list? 1 vals))))
+      (primitiva-head () (lista-head (car (argumentos 'head 1 vals))))
+      (primitiva-tail () (lista-tail (car (argumentos 'tail 1 vals))))
+      (primitiva-append () (apply lista-append (argumentos 'append 2 vals)))
+      (primitiva-ref-list () (apply lista-ref (argumentos 'ref-list 2 vals)))
+      (primitiva-length () (lista-length (car (argumentos 'length 1 vals))))
+      ;; Persona 3: vectores
+      (primitiva-vector? () (vector-lf? (car (argumentos 'vector? 1 vals))))
+      (primitiva-make-vector () (vector-crear-tamano (car (argumentos 'make-vector 1 vals))))
+      (primitiva-ref-vector () (apply vector-ref-lf (argumentos 'ref-vector 2 vals)))
+      (primitiva-set-vector () (apply vector-set-lf! (argumentos 'set-vector 3 vals)))
+      (primitiva-append-vector () (apply vector-agregar! (argumentos 'append-vector 2 vals)))
+      ;; Persona 3: diccionarios
+      (primitiva-dict? () (dict-lf? (car (argumentos 'dict? 1 vals))))
+      (primitiva-create-dict () (begin (argumentos 'create-dict 0 vals) (crear-dict '() '())))
+      (primitiva-ref-dict () (apply dict-ref (argumentos 'ref-dict 2 vals)))
+      (primitiva-set-dict () (apply dict-set! (argumentos 'set-dict 3 vals)))
+      (primitiva-keys () (dict-claves (car (argumentos 'keys 1 vals))))
+      (primitiva-values () (dict-valores (car (argumentos 'values 1 vals))))
+
       (primitiva-concat ()
         (if (>= (length vals) 1)
             (let ((args (map (lambda (arg)
