@@ -10,8 +10,8 @@ LogicFusion combina los paradigmas funcional e imperativo. Tiene variables y con
 |---|---|---|---|
 | Hugart Andrés Estrada Velasco | 2610126 | Líder, Persona 1 | [andesvel](https://github.com/andesvel) |
 | Andrés Felipe Narváez Bolaños | 2227685 | *Frente por asignar* | [Andres042](https://github.com/Andres042) |
-| Martín Stivensson Álvarez Quintero | 2372233 | Persona 3 | [MartinAlvarez99](https://github.com/MartinAlvarez99) |
-| Andrés Mauricio Ramírez Rengifo | *Por completar* | *Frente por asignar* | *Por completar* |
+| Martín Stivensson Álvarez Quintero | 2372233 | *Frente por asignar* | [MartinAlvarez99](https://github.com/MartinAlvarez99) |
+| Andrés Mauricio Ramírez Rengifo | 1926987 | *Frente por asignar* | [AndresRami01](https://github.com/AndresRami01) |
 
 ## Distribución
 

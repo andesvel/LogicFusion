@@ -147,6 +147,28 @@
     ;; Primitivas de función
     (primitiva-funcion ("concatenar") primitiva-concat)
     (primitiva-funcion ("longitud") primitiva-longitud)
+    ;; Persona 4: Primitiva solve para SAT
+    (primitiva-funcion ("solve") primitiva-solve)
+
+    ;; --------------------------------------------------
+    ;; Persona 4: SAT - Forma Normal Conjuntiva (FNC)
+    ;; --------------------------------------------------
+    ;; Tipo de dato SAT
+    (tipo ("sat") tipo-sat)
+
+    ;; Instancia SAT
+    (expresion
+      ("FNC" entero "(" clausula-sat
+      (arbno "and" clausula-sat) ")")
+      instancia-sat-exp)
+
+    ;; Clausulas SAT
+    (clausula-sat
+      ("(" literal-sat (arbno "or" literal-sat) ")")
+      clausula-sat-exp)
+
+    ;; Literales positivos y negativos
+    (literal-sat (entero) literal-sat-num)
     )
   )
 ;; -----------------------------------------------------------------------------
@@ -247,6 +269,173 @@
   )
 )
 
+;; --------------------------------------------------
+;; Persona 4: Conversion de clausulas y literales SAT
+;; --------------------------------------------------
+
+;; Convierte un literal del AST a un numero entero
+(define convertir-literal-sat
+  (lambda (lit)
+    (cases literal-sat lit
+      (literal-sat-num (n) n))))
+
+;; Convierte una clausula del AST a una lista de numeros
+(define convertir-clausula-sat
+  (lambda (clausula)
+    (cases clausula-sat clausula
+      (clausula-sat-exp (primer-literal otros-literales)
+        (map convertir-literal-sat
+             (cons primer-literal otros-literales))))))
+
+
+;; --------------------------------------------------
+;; Persona 4: Validaciones de instancias SAT
+;; --------------------------------------------------
+
+(define validar-instancia-sat
+  (lambda (num-vars clausulas)
+
+    ;; La cantidad de variables debe ser positiva
+    (if (and (integer? num-vars) (> num-vars 0))
+        #t
+        (eopl:error 'validar-instancia-sat
+                    "El numero de variables debe ser un entero positivo"))
+
+    ;; Debe existir al menos una clausula
+    (if (null? clausulas)
+        (eopl:error 'validar-instancia-sat
+                    "La instancia debe contener clausulas")
+        #t)
+
+    ;; Revisar todas las clausulas
+    (for-each
+      (lambda (clausula)
+
+        (if (null? clausula)
+            (eopl:error 'validar-instancia-sat
+                        "Una clausula no puede estar vacia")
+            #t)
+
+        ;; Revisar los literales de cada clausula
+        (for-each
+          (lambda (literal)
+            (if (and (integer? literal)
+                     (not (= literal 0))
+                     (<= (abs literal) num-vars))
+                #t
+                (eopl:error 'validar-instancia-sat
+                            "Literal fuera de rango: ~s"
+                            literal)))
+          clausula))
+      clausulas)
+
+    #t))
+
+;; --------------------------------------------------
+;; Persona 4: Evaluacion de literales SAT
+;; --------------------------------------------------
+
+;; Evalua un literal segun los valores booleanos
+;; asignados a las variables.
+
+(define evaluar-literal-sat
+  (lambda (literal asignacion)
+    (let ((valor (list-ref asignacion
+                           (- (abs literal) 1))))
+      (if (> literal 0)
+          valor
+          (not valor)))))
+
+;; --------------------------------------------------
+;; Persona 4: Evaluacion de clausulas SAT
+;; --------------------------------------------------
+
+;; Una clausula es verdadera si al menos uno
+;; de sus literales es verdadero.
+
+(define evaluar-clausula-sat
+  (lambda (clausula asignacion)
+    (if (null? clausula)
+        #f
+        (if (evaluar-literal-sat (car clausula) asignacion)
+            #t
+            (evaluar-clausula-sat (cdr clausula) asignacion)))))
+
+;; --------------------------------------------------
+;; Persona 4: Evaluacion de formulas FNC
+;; --------------------------------------------------
+
+;; Una formula FNC es verdadera si todas
+;; sus clausulas son verdaderas.
+
+(define evaluar-formula-sat
+  (lambda (clausulas asignacion)
+    (if (null? clausulas)
+        #t
+        (if (evaluar-clausula-sat (car clausulas) asignacion)
+            (evaluar-formula-sat (cdr clausulas) asignacion)
+            #f))))
+
+;; --------------------------------------------------
+;; Persona 4: Generacion de asignaciones SAT
+;; --------------------------------------------------
+
+;; Genera todas las combinaciones de valores
+;; booleanos para una cantidad de variables.
+
+(define generar-asignaciones-sat
+  (lambda (n)
+    (if (= n 0)
+        (list '())
+        (let ((restantes (generar-asignaciones-sat (- n 1))))
+          (append
+            (map (lambda (asignacion)
+                   (cons #f asignacion))
+                 restantes)
+            (map (lambda (asignacion)
+                   (cons #t asignacion))
+                 restantes))))))
+
+;; --------------------------------------------------
+;; Persona 4: Busqueda de solucion SAT
+;; --------------------------------------------------
+
+;; Busca una asignacion que satisfaga todas
+;; las clausulas de una formula FNC.
+
+(define buscar-solucion-sat
+  (lambda (clausulas asignaciones)
+    (if (null? asignaciones)
+        #f
+        (if (evaluar-formula-sat clausulas
+                                (car asignaciones))
+            (car asignaciones)
+            (buscar-solucion-sat clausulas
+                                 (cdr asignaciones))))))
+
+;; --------------------------------------------------
+;; Persona 4: Resolucion de instancias SAT
+;; --------------------------------------------------
+
+;; Recibe un valor SAT y busca una asignacion
+;; que satisfaga todas sus clausulas.
+
+(define resolver-instancia-sat
+  (lambda (instancia)
+    (if (valor-sat? instancia)
+        (cases valor-sat instancia
+          (instancia-sat-valor (num-vars clausulas)
+            (let ((solucion
+                   (buscar-solucion-sat
+                     clausulas
+                     (generar-asignaciones-sat num-vars))))
+              (if solucion
+                  (list 'satisfactible solucion)
+                  (list 'insatisfactible '())))))
+        (eopl:error 'solve
+                    "El argumento debe ser una instancia SAT"))))
+
+
 ;; evaluar-expresion: <expresion> <ambiente> -> <scheme-value>
 (define evaluar-expresion
   (lambda (exp env)
@@ -275,16 +464,30 @@
       (primapp-func-exp (prim exps)
         (let ((vals (map (lambda (x) (evaluar-expresion x env)) exps)))
           (apply-primitiva-funcion prim vals)))
-          
       (locals-exp (decl-first decls-rest exps)
         (let* ((all-decls (cons decl-first decls-rest))
-               (env-local (cargar-globales all-decls (extender-ambiente env))))
+               (env-local (cargar-globales all-decls
+                                         (extender-ambiente env))))
           (let loop ((acc sin-valor)
                      (lst exps))
             (if (null? lst)
                 acc
                 (loop (evaluar-expresion (car lst) env-local)
-                      (cdr lst)))))))))
+                      (cdr lst))))))
+
+      ;; ----------------------------------------------
+      ;; Persona 4: Evaluacion de instancias SAT
+      ;; ----------------------------------------------
+
+      (instancia-sat-exp (num-vars primera-clausula otras-clausulas)
+        (let ((clausulas
+               (map convertir-clausula-sat
+                    (cons primera-clausula otras-clausulas))))
+
+          (validar-instancia-sat num-vars clausulas)
+
+          (instancia-sat-valor num-vars clausulas))))))
+
 
 ;; -----------------------------------------------------------------------------
 ;; Ambientes y referencias (fase 0)
@@ -453,6 +656,18 @@
 ;;   escalares, el valor interno "sin valor" y la impresión de valores
 ;; -----------------------------------------------------------------------------
 
+;; --------------------------------------------------
+;; Persona 4: Representacion interna de SAT
+;; --------------------------------------------------
+
+;; Una instancia SAT contiene la cantidad de variables
+;; y una lista de clausulas.
+
+(define-datatype valor-sat valor-sat?
+  (instancia-sat-valor
+    (num-vars integer?)
+    (clausulas list?)))
+
 ;; un valor "sin valor"
 (define sin-valor 'void)
 
@@ -553,6 +768,12 @@
             (eopl:error "concatenar: número incorrecto de argumentos: " (length vals))
         )
       )
+      ;; Persona 4: Primitiva solve
+      (primitiva-solve ()
+        (if (= (length vals) 1)
+            (resolver-instancia-sat (car vals))
+            (eopl:error 'solve
+                        "solve debe recibir un argumento")))
     )
   )
 )
@@ -593,3 +814,30 @@
 
 ;; Funciones de cadenas
 (scan&parse "GLOBALS { } PROGRAM { proc main() { longitud(\"hola\"); concatenar(\"a\", \"b\", \"c\"); } }")
+
+;; --------------------------------------------------
+;; Persona 4: Ejemplos scan&parse de SAT
+;; --------------------------------------------------
+
+;; Declaracion de tipo sat, FNC, clausulas y literales
+(scan&parse
+ "GLOBALS {
+    sat x = FNC 2 (
+      (1 or -2) and
+      (2)
+    );
+  }
+  PROGRAM {
+    proc main() {
+      x;
+    }
+  }")
+
+;; Primitiva solve e instancia FNC como argumento
+(scan&parse
+ "GLOBALS { }
+  PROGRAM {
+    proc main() {
+      solve(FNC 1 ((1)));
+    }
+  }")
