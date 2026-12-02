@@ -237,6 +237,10 @@
           ((string? val) val)
           ((boolean? val) (if val 'True 'False))
           ((list? val) (map valor->salida val))
+
+          ;; Persona 3: vectores y diccionarios se muestran como texto: [1, 2] y {a: 1}
+          ((vector-lf? val) (valor->texto val))
+          ((dict-lf? val) (valor->texto val))
           (else val))
   )
 )
