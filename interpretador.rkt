@@ -500,7 +500,7 @@
                 (tipo (binding-tipo binding)))
             (if is-const?
                 (eopl:error "No se puede asignar a una constante: " id)
-                (begin (primitive-setref! ref val) sin-valor)))
+                (begin (primitive-setref! ref (ajustar-estructura tipo val)) sin-valor)))
           (eopl:error "Variable no declarada: " id)
       )
     )
