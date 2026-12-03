@@ -108,6 +108,15 @@
   (check-exn exn:fail? (lambda () (correr "vector<int> v = [1]; vector<float> w = v;" "w;")))
   (check-exn exn:fail? (lambda () (correr "vector<int> v = [1];" "v -> [\"a\"];"))))
 
+(test-case "make-vector con tipos sin valor inicial"
+  (check-exn #rx"no tiene valor inicial"
+             (lambda () (correr "vector<sat> v = make-vector(2);" "v;")))
+  (check-exn #rx"no tiene valor inicial"
+             (lambda () (correr "vector<proc> v = make-vector(1);" "v;")))
+  (check-equal? (correr "vector<sat> v = make-vector(0);" "length(empty);") 0)
+  (check-equal? (correr "vector<sat> v = [FNC 1 ((1))];" "append-vector(v, FNC 2 ((1 or -2))); vector?(v);") 'True))
+
+  
 ;; ---------------------------------------------------------------------------
 ;; Diccionarios
 ;; ---------------------------------------------------------------------------
