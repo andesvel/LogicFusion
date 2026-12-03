@@ -87,13 +87,13 @@ Diferencias con los ejemplos del enunciado, todas por las operaciones entre par�
 |---|---|---|
 | `int`, `float`, `string`, `bool` | Valores nativos de Racket | `10`, `3.14`, `"hola"`, `True` |
 | Lista | Lista de Racket | `(1 2 3)` |
-| Vector | Dato propio: tipo de elemento y contenido mutable | `[1, 2]` |
-| Diccionario | Dato propio: tipos y lista de pares mutable, en orden de inserción | `{a: 1}` |
-| Procedimiento | Clausura: parámetros tipados, cuerpo y ambiente | `<proc>` |
-| Instancia SAT | Dato propio: `n` y cláusulas | `FNC 2 ((1 or 2) and (-1 or -2))` |
+| Vector | Dato propio: tipo de elemento y contenido mutable | `"[1, 2]"` |
+| Diccionario | Dato propio: tipos y lista de pares mutable, en orden de inserción | `"{a: 1}"` |
+| Procedimiento | Clausura: parámetros tipados, cuerpo y ambiente | `"<proc>"` |
+| Instancia SAT | Dato propio: `n` y cláusulas | `"FNC 2 ((1 or 2) and (-1 or -2))"` |
 | Sin valor (`->`, `print`, `while`, `for`, `main` vacío) | Símbolo interno `void`, sin tipo en el lenguaje | `void` |
 
-La tabla muestra el resultado de un programa. Con `print`, los textos salen sin comillas y las listas con comas: `hola`, `(1, 2, 3)`.
+La tabla muestra el resultado de un programa en el prompt `-->`. El `sllgen:make-rep-loop` de la plantilla del curso lo escribe con `write`, así que los textos salen entre comillas, también los de vectores, diccionarios, procedimientos e instancias SAT. Con `print` salen sin comillas y las listas con comas, como en los ejemplos del enunciado: `hola`, `(1, 2, 3)`, `[10, 20, 30, 40]`.
 
 - **Tipo dentro del valor:** vectores y diccionarios lo guardan para validar operaciones aunque lleguen como parámetro. Un literal nace sin tipo y lo recibe al declararse.
 - **Paso por valor:** los escalares se copian. Vectores y diccionarios comparten el objeto, porque el adendo 7 indica que sus operaciones modifican directamente el vector recibido.
