@@ -120,8 +120,8 @@
     (primitiva-binaria ("<=") primitiva-menor-igual)
     (primitiva-binaria ("!=") primitiva-diferente)
     (primitiva-binaria ("==") primitiva-comparador-igual)
-    ;; Módulo, <> (alias de !=) y lógicas. El módulo es "mod" porque % ya
-    ;; marca comentarios en el léxico.
+    ;; Agregadas para la sustentación: módulo, <> (alias de !=) y lógicas.
+    ;; El módulo es "mod" porque % ya marca comentarios en el léxico.
     (primitiva-binaria ("mod") primitiva-mod)
     (primitiva-binaria ("<>") primitiva-diferente)
     (primitiva-binaria ("and") primitiva-and)
@@ -786,9 +786,8 @@
 ;; -----------------------------------------------------------------------------
 ;; Primitivas
 ;;   Fase 0: aritméticas y relacionales
-;;   Módulo, <> y lógicas (and y or con cortocircuito)
+;;   Sustentación: mod, <>, and, or (con cortocircuito), not y print
 ;;   Andrés Estrada: cadenas
-;;   print y not
 ;;   Martín Álvarez: listas, vectores y diccionarios (sus auxiliares están en
 ;;   la sección de estructuras de datos)
 ;;   Andrés Ramírez: solve
