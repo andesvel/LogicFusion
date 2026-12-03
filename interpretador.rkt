@@ -1365,6 +1365,9 @@
 
 ;; valor-inicial: <s-expression> -> <scheme-value>
 ;; Valor con que make-vector llena sus posiciones según el tipo declarado.
+;; sat y proc no tienen un valor inicial natural (una instancia FNC necesita
+;; variables y cláusulas, un proc necesita cuerpo), así que es un error:
+;; esos vectores se crean con el literal [...] o con append-vector.
 (define valor-inicial
   (lambda (t)
     (cond
@@ -1373,6 +1376,10 @@
       ((eq? t 'string) "")
       ((eq? t 'bool) #f)
       ((eq? t 'void) sin-valor)
+      ((not (pair? t))
+        (eopl:error 'make-vector
+                    "El tipo ~s no tiene valor inicial; use el literal [...] o append-vector"
+                    t))
       ((eq? (car t) 'list) '())
       ((eq? (car t) 'vector) (ajustar-vector (cadr t) (crear-vector '())))
       (else (ajustar-dict (cadr t) (caddr t) (crear-dict '() '()))))))
