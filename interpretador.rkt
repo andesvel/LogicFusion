@@ -243,10 +243,10 @@
     (argumentos-vector ("[" (separated-list expresion ",") "]") argumentos-corchetes)
 
     ;; Primitivas de diccionarios (adendo 6). Se aceptan los dos nombres
-    ;; del enunciado (ver README).
+    ;; del enunciado (ver README). make-dict además recibe pares clave, valor.
     (primitiva-funcion ("dict?") primitiva-dict?)
     (primitiva-funcion ("create-dict") primitiva-create-dict)
-    (primitiva-funcion ("make-dict") primitiva-create-dict)
+    (primitiva-funcion ("make-dict") primitiva-make-dict)
     (primitiva-funcion ("ref-dict") primitiva-ref-dict)
     (primitiva-funcion ("set-dict") primitiva-set-dict)
     (primitiva-funcion ("append-dict") primitiva-set-dict)
@@ -921,6 +921,7 @@
       ;; Martín Álvarez: diccionarios
       (primitiva-dict? () (dict-lf? (car (argumentos 'dict? 1 vals))))
       (primitiva-create-dict () (begin (argumentos 'create-dict 0 vals) (crear-dict '() '())))
+      (primitiva-make-dict () (crear-dict-pares vals))
       (primitiva-ref-dict () (apply dict-ref (argumentos 'ref-dict 2 vals)))
       (primitiva-set-dict () (apply dict-set! (argumentos 'set-dict 3 vals)))
       (primitiva-keys () (dict-claves (car (argumentos 'keys 1 vals))))
@@ -1127,6 +1128,18 @@
         ((null? ks) (un-dict (nueva-celda #f) (nueva-celda (reverse pares))))
         ((assoc (car ks) pares) (eopl:error 'dict "Clave repetida: ~s" (car ks)))
         (else (loop (cdr ks) (cdr vs) (cons (cons (car ks) (car vs)) pares)))))))
+
+;; crear-dict-pares: <list> -> <dict-lf>
+;; make-dict(k1, v1, k2, v2, ...) crea el diccionario con esos pares, en orden.
+;; Sin argumentos crea uno vacío, igual que create-dict().
+(define crear-dict-pares
+  (lambda (vals)
+    (let loop ((resto vals) (claves '()) (valores '()))
+      (cond
+        ((null? resto) (crear-dict (reverse claves) (reverse valores)))
+        ((null? (cdr resto))
+         (eopl:error 'make-dict "Falta el valor de la clave ~a" (valor->mensaje (car resto))))
+        (else (loop (cddr resto) (cons (car resto) claves) (cons (cadr resto) valores)))))))
 
 ;; Accesores. Validan que el valor sea del tipo de estructura esperado.
 (define verificar-vector

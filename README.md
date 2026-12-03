@@ -108,7 +108,8 @@ La tabla muestra el resultado de un programa. Con `print`, los textos salen sin 
 | `int / int` | Trunca. Con algún float da float. Dividir por 0 da error. |
 | `empty?([1,2,3])` | `True` solo con lista vacía y `False` con cualquier otro valor. |
 | `nums = make-list(...)` | Se escribe `nums -> make-list(...)`: cambia la variable, no la lista. `=` solo declara. |
-| Nombres distintos entre secciones | Se aceptan los dos nombres para que funcionen los ejemplos de ambas partes: `make-dict` = `create-dict`, `append-dict` = `set-dict`, `keys-dict` = `keys`, `values-dict` = `values`. Los diccionarios con valores iniciales se crean con el literal `{k: v}`. |
+| Nombres distintos entre secciones | Se aceptan los dos nombres para que funcionen los ejemplos de ambas partes: `append-dict` = `set-dict`, `keys-dict` = `keys`, `values-dict` = `values`. |
+| `make-dict` y `create-dict` | `create-dict()` crea un diccionario vacío, como en el adendo 6. `make-dict` lo crea con claves y valores específicos, como en la sección de primitivas: `make-dict("a", 1, "b", 2)`. Sin argumentos equivale a `create-dict()`. El literal `{"a": 1, "b": 2}` también sirve. |
 | Corchetes en operaciones de vector | `delete-val-vector` e `insert-val-vector` aceptan `[...]` y `(...)`. El orden de los argumentos es siempre el del adendo 7: `(v, pos)` y `(v, pos, val)`. |
 | `list<void>` | Se permite, como indica el adendo 5. |
 | `==` entre tipos | `int` con `float` sí: `(1 == 1.0)` es `True`. Entre tipos distintos, como `bool` y número, da `False` sin error. `switch` sí da error al comparar `bool` con número, y también compara strings. |
