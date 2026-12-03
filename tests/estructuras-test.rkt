@@ -1,5 +1,5 @@
 #lang racket/base
-;; Pruebas de la Persona 3: listas, vectores y diccionarios (adendos 5, 6 y 7).
+;; Pruebas de Martín Álvarez: listas, vectores y diccionarios (adendos 5, 6 y 7).
 
 (require rackunit racket/runtime-path)
 

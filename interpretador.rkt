@@ -6,7 +6,7 @@
 ;;   Hugart Andres Estrada Velasco      - 2610126
 ;;   Andrés Felipe Narváez Bolaños      - 2227685
 ;;   Martín Stivensson Álvarez Quintero - 2372233
-;;   Andrés Mauricio Ramírez Rengifo    - (código por completar)
+;;   Andrés Mauricio Ramírez Rengifo    - 1926987
 ;; Repositorio: https://github.com/andesvel/LogicFusion
 ;;
 ;; =============================================================================
@@ -25,10 +25,9 @@
   el equipo.
 - Pruebas de humo: ejecución del código ya escrito para verificar la carga
   del archivo y el resultado de programas cortos.
-- Ninguna parte de la lógica del intérprete fue escrita por la IA: léxico,
-  gramática, ambientes, evaluación y primitivas son autoría de los
-  integrantes.
-(por completar con el uso de cada integrante antes de la entrega)
+- Primitivas mod, <>, and, or, not y print, escritas por la IA a pedido del
+  equipo durante la sustentación, porque el cuestionario las exigía y el
+  enunciado no las pedía (excepto print).
 |#
 ;; =============================================================================
 
@@ -58,7 +57,7 @@
     (list-index (lambda (sym1) (eqv? sym1 sym)) los)))
 
 ;; -----------------------------------------------------------------------------
-;; Especificación léxica (fase 0)
+;; Especificación léxica
 ;; -----------------------------------------------------------------------------
 
 (define especificacion-lexica '(
@@ -80,7 +79,6 @@
 ;; Cada frente agrega sus producciones en su bloque comentado.
 ;; -----------------------------------------------------------------------------
 
-;; Especificación gramatical
 (define especificacion-gramatical '(
 
     ;; ---- Fase 0: estructura del programa ----
@@ -99,16 +97,17 @@
     ;; Identificador
     (expresion (identificador resto-identificador) var-exp) ;; expresion ::= identificador resto-identificador
     
-    ;; Asignación con identificador
+    ;; Solo el identificador: valor de la variable
     (resto-identificador () sola-id) ;; resto-identificador ::= ε
 
-    ;; Asignacion con expr -> expr
+    ;; Asignación: identificador -> expresion
     (resto-identificador ("->" expresion) asignacion-id) ;; resto-identificador ::= -> expresion
 
-    (expresion ("(" expresion resto-expresion ")") agrupacion-exp) ;; expresion ::= (expresion)
-    (resto-expresion (primitiva-binaria expresion) primapp-bin-exp) ;; resto-expresion ::= expresion primitiva-binaria expresion
-    (resto-expresion () sola-exp) ;; resto-expresion ::= expresion
-    (resto-expresion ("," expresion (arbno "," expresion)) lista-exp) ;; resto-expresion ::= expresion, expresion, ...
+    ;; Paréntesis: agrupación (e), operación (e1 op e2) o lista (e1, e2, ...)
+    (expresion ("(" expresion resto-expresion ")") agrupacion-exp) ;; expresion ::= ( expresion resto-expresion )
+    (resto-expresion (primitiva-binaria expresion) primapp-bin-exp) ;; resto-expresion ::= primitiva-binaria expresion
+    (resto-expresion () sola-exp) ;; resto-expresion ::= ε
+    (resto-expresion ("," expresion (arbno "," expresion)) lista-exp) ;; resto-expresion ::= , expresion {, expresion}*
 
     ;; Primitivas binarias
     (primitiva-binaria ("+") primitiva-sum)
@@ -121,8 +120,14 @@
     (primitiva-binaria ("<=") primitiva-menor-igual)
     (primitiva-binaria ("!=") primitiva-diferente)
     (primitiva-binaria ("==") primitiva-comparador-igual)
+    ;; Módulo, <> (alias de !=) y lógicas. El módulo es "mod" porque % ya
+    ;; marca comentarios en el léxico.
+    (primitiva-binaria ("mod") primitiva-mod)
+    (primitiva-binaria ("<>") primitiva-diferente)
+    (primitiva-binaria ("and") primitiva-and)
+    (primitiva-binaria ("or") primitiva-or)
 
-    ;; ---- Persona 1: declaraciones y tipos ----
+    ;; ---- Andrés Estrada: declaraciones y tipos ----
     ;; Declaración de la constante
     (declaracion
       ("const" tipo identificador "=" expresion) declaracion-const)
@@ -136,19 +141,25 @@
     (tipo ("bool") tipo-bool)
     (tipo ("void") tipo-void)
 
-    ;; ---- Persona 1: LOCALS, BLOCK y print ----
+    ;; ---- Andrés Estrada: LOCALS, BLOCK y print ----
     ;; Expresión LOCALS { declaraciones } { expresiones }
     (expresion
       ("LOCALS" "{" declaracion ";" (arbno declaracion ";") "}" "{" (arbno expresion ";") "}") locals-exp)
 
-    ;; ---- Persona 1: primitivas de cadenas (longitud, concatenar) ----
-    ;;(expresion (primitiva-unaria "("expresion")") primapp-un-exp) ;; expresion ::= primitiva-unaria (expresion)
+    ;; Expresión BLOCK { expresiones }: al menos una expresión, retorna la última
+    (expresion
+      ("BLOCK" "{" expresion ";" (arbno expresion ";") "}") block-exp)
+
+    ;; ---- Andrés Estrada: primitivas de cadenas (longitud, concatenar) ----
     (expresion (primitiva-funcion "(" (separated-list expresion ",") ")") primapp-func-exp) ;; expresion ::= primitiva-funcion (expresion, ...)
     ;; Primitivas de función
     (primitiva-funcion ("concatenar") primitiva-concat)
     (primitiva-funcion ("longitud") primitiva-longitud)
+    ;; print(e1, e2, ...) y not(e)
+    (primitiva-funcion ("print") primitiva-print)
+    (primitiva-funcion ("not") primitiva-not)
     
-    ;; ---- Persona 2: procedimientos y control ----
+    ;; ---- Andrés Narváez: procedimientos y control ----
 
     (tipo ("proc") tipo-proc)
     
@@ -197,7 +208,7 @@
       for-exp)
 
     
-    ;; ---- Persona 3: estructuras de datos ----
+    ;; ---- Martín Álvarez: estructuras de datos ----
     ;; Tipos compuestos. Adentro va tipo otra vez, así que se pueden anidar:
     ;; dict<string, list<int>>
     (tipo ("list" "<" tipo ">") tipo-list)
@@ -248,12 +259,12 @@
     (primitiva-funcion ("values-dict") primitiva-values)
 
     ;; --------------------------------------------------
-    ;; Persona 4: SAT - Forma Normal Conjuntiva (FNC)
+    ;; Andrés Ramírez: SAT - Forma Normal Conjuntiva (FNC)
     ;; --------------------------------------------------
     ;; Tipo de dato SAT
     (tipo ("sat") tipo-sat)
 
-    ;; Persona 4: Primitiva solve para SAT
+    ;; Andrés Ramírez: Primitiva solve para SAT
     (primitiva-funcion ("solve") primitiva-solve)
 
     ;; Instancia SAT
@@ -274,7 +285,6 @@
 ;; -----------------------------------------------------------------------------
 ;; Parser e interfaz (fase 0)
 ;;   sllgen:make-define-datatypes, scan&parse, just-scan e interpretador
-;;   No llamar a (interpretador) al cargar el archivo: las pruebas lo requieren.
 ;; -----------------------------------------------------------------------------
 
 
@@ -300,29 +310,12 @@
   )
 )
 
-;; valor->salida: <scheme-value> -> <number|string|boolean|list|void>
-(define valor->salida
-  (lambda (val)
-    (cond ((eq? val sin-valor) 'void)
-          ((number? val) val)
-          ((string? val) val)
-          ((boolean? val) (if val 'True 'False))
-          ((list? val) (map valor->salida val))
-          ((procedimiento-lf? val) "<proc>")
-
-          ;; Persona 3: vectores y diccionarios se muestran como texto: [1, 2] y {a: 1}
-          ((vector-lf? val) (valor->texto val))
-          ((dict-lf? val) (valor->texto val))
-          (else val))
-  )
-)
-
 ;; -----------------------------------------------------------------------------
 ;; Evaluación
 ;;   programa: carga GLOBALS, ejecuta main y retorna su resultado
 ;;   expresiones básicas, operaciones binarias y valor de verdad (0 es falso)
 ;;
-;; Persona 1: declaraciones, asignación con ->, LOCALS, BLOCK y print
+;; Andrés Estrada: declaraciones, asignación con ->, LOCALS y BLOCK
 ;; -----------------------------------------------------------------------------
 
 ;; Recibe un programa y devuelve el valor de su expresión.
@@ -346,6 +339,7 @@
       )
     )
   )
+
 ;; cargar-globales: <declaraciones> <ambiente> -> <ambiente>
 (define cargar-globales
   (lambda (decls env)
@@ -376,7 +370,7 @@
                     (primitive-setref!
                       (binding-ref
                         (apply-env-binding env-completo id))
-                      (ajustar-estructura tipo val))))
+                      (ajustar-a-tipo-declarado tipo val))))
 
                 (declaracion-typed (tipo id exp)
                   (let ((val
@@ -384,7 +378,7 @@
                     (primitive-setref!
                       (binding-ref
                         (apply-env-binding env-completo id))
-                      (ajustar-estructura tipo val)))))
+                      (ajustar-a-tipo-declarado tipo val)))))
               (inicializar (cdr resto))))))))
 
 ;; evaluar-expresion: <expresion> <ambiente> -> <scheme-value>
@@ -418,14 +412,17 @@
           (cases resto-expresion resto
             (sola-exp () val1)
             (primapp-bin-exp (prim exp2)
-              (let ((val2 (evaluar-expresion exp2 env)))
-                (apply-primitiva-binaria val1 prim val2)))
+              (evaluar-binaria val1 prim exp2 env))
             (lista-exp (exp2 exps)
               (cons val1 (cons (evaluar-expresion exp2 env) (map (lambda (e) (evaluar-expresion e env)) exps)))))))
               
       (primapp-func-exp (prim exps)
         (let ((vals (map (lambda (x) (evaluar-expresion x env)) exps)))
           (apply-primitiva-funcion prim vals)))
+
+      ;; BLOCK usa el mismo ambiente: no crea variables
+      (block-exp (exp-first exps-rest)
+        (evaluar-secuencia (cons exp-first exps-rest) env))
 
       (locals-exp (decl-first decls-rest exps)
         (let* ((all-decls (cons decl-first decls-rest))
@@ -438,7 +435,7 @@
                 (loop (evaluar-expresion (car lst) env-local)
                       (cdr lst))))))
 
-      ;; Persona 2: Procedimientos y control
+      ;; Andrés Narváez: Procedimientos y control
 
       (lambda-exp (params body)
         (clausura params body env))
@@ -467,7 +464,7 @@
           exps
           env))
 
-      ;; Persona 3: literales de estructuras. Nacen sin tipo y lo reciben
+      ;; Martín Álvarez: literales de estructuras. Nacen sin tipo y lo reciben
       ;; al declararse (ver ajustar-valor-a-tipo).
       (empty-lit () '())
       (vector-lit (exps)
@@ -487,7 +484,7 @@
               (eopl:error 'insert-val-vector "Se esperaban 3 argumentos (v, pos, val), llegaron ~s" (length vals)))))    
 
       ;; ----------------------------------------------
-      ;; Persona 4: Evaluacion de instancias SAT
+      ;; Andrés Ramírez: Evaluacion de instancias SAT
       ;; ----------------------------------------------
 
       (instancia-sat-exp (num-vars primera-clausula otras-clausulas)
@@ -501,7 +498,7 @@
 
 
 ;; -----------------------------------------------------------------------------
-;; Ambientes y referencias (fase 0)
+;; Ambientes y referencias
 ;;   cada binding guarda nombre, tipo, const? y referencia
 ;;   errores: variable inexistente, sin inicializar o repetida en el mismo ambiente
 ;; -----------------------------------------------------------------------------
@@ -663,7 +660,7 @@
                 (begin
                   (primitive-setref!
                     ref
-                    (ajustar-estructura tipo val))
+                    (ajustar-a-tipo-declarado tipo val))
                   sin-valor))))
 
           (eopl:error 'asignar-variable
@@ -695,6 +692,25 @@
 ;; un valor "sin valor"
 (define sin-valor 'void)
 
+;; valor->salida: <scheme-value> -> <number|string|boolean|list|void>
+(define valor->salida
+  (lambda (val)
+    (cond ((eq? val sin-valor) 'void)
+          ((number? val) val)
+          ((string? val) val)
+          ((boolean? val) (if val 'True 'False))
+          ((list? val) (map valor->salida val))
+          ((procedimiento-lf? val) "<proc>")
+
+          ;; Martín Álvarez: vectores y diccionarios se muestran como texto: [1, 2] y {a: 1}
+          ((vector-lf? val) (valor->texto val))
+          ((dict-lf? val) (valor->texto val))
+          ;; Instancias SAT: FNC 2 ((1 or 2) and (-1 or -2))
+          ((valor-sat? val) (valor->texto val))
+          (else val))
+  )
+)
+
 ;; valor->texto: <scheme-value> -> <string>
 (define valor->texto
   (lambda (val)
@@ -703,7 +719,7 @@
       ((string? val) val)
       ((list? val) (string-append "(" (string-join (map valor->texto val) ", ") ")"))
 
-      ;; Persona 3
+      ;; Martín Álvarez
       ((vector-lf? val) (string-append "[" (string-join (map valor->texto (vector-elementos val)) ", ") "]"))
       ((dict-lf? val)
         (string-append "{"
@@ -716,6 +732,20 @@
       ((boolean? val) (if val "True" "False"))
       ((procedimiento-lf? val) "<proc>")
       ((eq? val sin-valor) "")
+      ;; Resultado de solve: satisfactible / insatisfactible
+      ((symbol? val) (symbol->string val))
+      ;; Instancias SAT: FNC 2 ((1 or 2) and (-1 or -2))
+      ((valor-sat? val)
+        (cases valor-sat val
+          (instancia-sat-valor (n clausulas)
+            (string-append
+              "FNC " (number->string n) " ("
+              (string-join
+                (map (lambda (c)
+                       (string-append "(" (string-join (map number->string c) " or ") ")"))
+                     clausulas)
+                " and ")
+              ")"))))
       (else (eopl:error "valor->texto: valor no soportado: " val))
     )
   )
@@ -733,19 +763,66 @@
               (loop (string-append acc sep (car rest))
                     (cdr rest)))))))
 
+;; valor->mensaje: <scheme-value> -> <string>
+;; Como valor->texto, pero para mensajes de error: los textos van entre
+;; comillas ("hola" frente a hola) y la ausencia de valor se ve como void.
+(define valor->mensaje
+  (lambda (val)
+    (cond
+      ((string? val) (string-append "\"" val "\""))
+      ((eq? val sin-valor) "void")
+      (else (valor->texto val)))))
+
 ;; -----------------------------------------------------------------------------
-;; Tipos (Persona 1)
+;; Tipos (Andrés Estrada)
 ;;   validación al declarar, al asignar y al recibir parámetros
-;;   la compatibilidad de tipos la usan también las Personas 2 y 3
+;;   la compatibilidad de tipos la usan también Andrés Narváez y Martín Álvarez
 ;; -----------------------------------------------------------------------------
 
+;; ajustar-a-tipo-declarado: <tipo> <scheme-value> -> <scheme-value>
+;; Se llama al declarar y al asignar. Valida val con el tipo declarado, sea
+;; simple o compuesto, y devuelve el valor que se guarda (int -> float).
+(define ajustar-a-tipo-declarado
+  (lambda (t val)
+    (ajustar-valor-a-tipo (tipo->sexp t) val)))
 
 ;; -----------------------------------------------------------------------------
 ;; Primitivas
 ;;   Fase 0: aritméticas y relacionales
-;;   Persona 1: cadenas
+;;   Módulo, <> y lógicas (and y or con cortocircuito)
+;;   Andrés Estrada: cadenas
+;;   print y not
+;;   Martín Álvarez: listas, vectores y diccionarios (sus auxiliares están en
+;;   la sección de estructuras de datos)
+;;   Andrés Ramírez: solve
 ;; -----------------------------------------------------------------------------
 
+;; evaluar-binaria: <scheme-value> <primitiva-binaria> <expresion> <ambiente> -> <scheme-value>
+;; and y or cortocircuitan: el segundo operando solo se evalúa si hace falta.
+(define evaluar-binaria
+  (lambda (val1 prim exp2 env)
+    (cases primitiva-binaria prim
+      (primitiva-and ()
+        (if (eq? val1 #f)
+            #f
+            (apply-primitiva-binaria val1 prim (evaluar-expresion exp2 env))))
+      (primitiva-or ()
+        (if (eq? val1 #t)
+            #t
+            (apply-primitiva-binaria val1 prim (evaluar-expresion exp2 env))))
+      (else
+        (apply-primitiva-binaria val1 prim (evaluar-expresion exp2 env))))))
+
+;; verificar-numeros: <symbol> <scheme-value> <scheme-value> -> <boolean>
+;; >, <, >=, <= y mod solo comparan u operan números (int o float).
+(define verificar-numeros
+  (lambda (nombre val1 val2)
+    (if (and (number? val1) (number? val2))
+        #t
+        (eopl:error nombre "Se esperaban dos números: ~a y ~a"
+                    (valor->mensaje val1) (valor->mensaje val2)))))
+
+;; apply-primitiva-binaria: <scheme-value> <primitiva-binaria> <scheme-value> -> <scheme-value>
 ;; Recibe los dos valores ya evaluados y la primitiva; devuelve el resultado.
 (define apply-primitiva-binaria
   (lambda (val1 prim val2)
@@ -759,10 +836,25 @@
         (if (and (integer? val1) (exact? val1) (integer? val2) (exact? val2))
           (quotient val1 val2)
           (/ val1 val2))))
-      (primitiva-mayor () (> val1 val2))
-      (primitiva-menor () (< val1 val2))
-      (primitiva-mayor-igual () (>= val1 val2))
-      (primitiva-menor-igual () (<= val1 val2))
+      ;; a mod b = a - b * piso(a / b); sirve para int y para float
+      (primitiva-mod ()
+        (begin
+          (verificar-numeros 'mod val1 val2)
+          (if (zero? val2)
+              (eopl:error 'mod "No se puede calcular el módulo con cero")
+              (- val1 (* val2 (floor (/ val1 val2)))))))
+      (primitiva-and ()
+        (if (and (boolean? val1) (boolean? val2))
+            (and val1 val2)
+            (eopl:error 'and "Se esperaban dos booleanos: ~a y ~a" (valor->mensaje val1) (valor->mensaje val2))))
+      (primitiva-or ()
+        (if (and (boolean? val1) (boolean? val2))
+            (or val1 val2)
+            (eopl:error 'or "Se esperaban dos booleanos: ~a y ~a" (valor->mensaje val1) (valor->mensaje val2))))
+      (primitiva-mayor () (begin (verificar-numeros '> val1 val2) (> val1 val2)))
+      (primitiva-menor () (begin (verificar-numeros '< val1 val2) (< val1 val2)))
+      (primitiva-mayor-igual () (begin (verificar-numeros '>= val1 val2) (>= val1 val2)))
+      (primitiva-menor-igual () (begin (verificar-numeros '<= val1 val2) (<= val1 val2)))
       (primitiva-diferente ()
         (not (if (and (number? val1) (number? val2))
                  (= val1 val2)
@@ -780,6 +872,7 @@
 (define apply-primitiva-funcion
   (lambda (prim vals)
     (cases primitiva-funcion prim
+      ;; Andrés Estrada: cadenas
       (primitiva-longitud ()
         (if (= (length vals) 1)
             (let ((arg (car vals)))
@@ -791,29 +884,6 @@
             (eopl:error "longitud: número incorrecto de argumentos: " (length vals))
         )
       )
-
-      ;; Persona 3: listas
-      (primitiva-empty? () (lista-vacia? (car (argumentos 'empty? 1 vals))))
-      (primitiva-make-list () (apply lista-agregar (argumentos 'make-list 2 vals)))
-      (primitiva-list? () (list? (car (argumentos 'list? 1 vals))))
-      (primitiva-head () (lista-head (car (argumentos 'head 1 vals))))
-      (primitiva-tail () (lista-tail (car (argumentos 'tail 1 vals))))
-      (primitiva-append () (apply lista-append (argumentos 'append 2 vals)))
-      (primitiva-ref-list () (apply lista-ref (argumentos 'ref-list 2 vals)))
-      (primitiva-length () (lista-length (car (argumentos 'length 1 vals))))
-      ;; Persona 3: vectores
-      (primitiva-vector? () (vector-lf? (car (argumentos 'vector? 1 vals))))
-      (primitiva-make-vector () (vector-crear-tamano (car (argumentos 'make-vector 1 vals))))
-      (primitiva-ref-vector () (apply vector-ref-lf (argumentos 'ref-vector 2 vals)))
-      (primitiva-set-vector () (apply vector-set-lf! (argumentos 'set-vector 3 vals)))
-      (primitiva-append-vector () (apply vector-agregar! (argumentos 'append-vector 2 vals)))
-      ;; Persona 3: diccionarios
-      (primitiva-dict? () (dict-lf? (car (argumentos 'dict? 1 vals))))
-      (primitiva-create-dict () (begin (argumentos 'create-dict 0 vals) (crear-dict '() '())))
-      (primitiva-ref-dict () (apply dict-ref (argumentos 'ref-dict 2 vals)))
-      (primitiva-set-dict () (apply dict-set! (argumentos 'set-dict 3 vals)))
-      (primitiva-keys () (dict-claves (car (argumentos 'keys 1 vals))))
-      (primitiva-values () (dict-valores (car (argumentos 'values 1 vals))))
 
       (primitiva-concat ()
         (if (>= (length vals) 1)
@@ -828,7 +898,42 @@
             (eopl:error "concatenar: número incorrecto de argumentos: " (length vals))
         )
       )
-      ;; Persona 4: Primitiva solve
+      ;; print: muestra los argumentos en una línea y no retorna valor
+      (primitiva-print ()
+        (begin
+          (for-each (lambda (v) (display (valor->texto v))) vals)
+          (newline)
+          sin-valor))
+      (primitiva-not ()
+        (let ((v (car (argumentos 'not 1 vals))))
+          (if (boolean? v)
+              (not v)
+              (eopl:error 'not "Se esperaba un booleano: ~a" (valor->mensaje v)))))
+
+      ;; Martín Álvarez: listas
+      (primitiva-empty? () (lista-vacia? (car (argumentos 'empty? 1 vals))))
+      (primitiva-make-list () (apply lista-agregar (argumentos 'make-list 2 vals)))
+      (primitiva-list? () (list? (car (argumentos 'list? 1 vals))))
+      (primitiva-head () (lista-head (car (argumentos 'head 1 vals))))
+      (primitiva-tail () (lista-tail (car (argumentos 'tail 1 vals))))
+      (primitiva-append () (apply lista-append (argumentos 'append 2 vals)))
+      (primitiva-ref-list () (apply lista-ref (argumentos 'ref-list 2 vals)))
+      (primitiva-length () (lista-length (car (argumentos 'length 1 vals))))
+      ;; Martín Álvarez: vectores
+      (primitiva-vector? () (vector-lf? (car (argumentos 'vector? 1 vals))))
+      (primitiva-make-vector () (vector-crear-tamano (car (argumentos 'make-vector 1 vals))))
+      (primitiva-ref-vector () (apply vector-ref-lf (argumentos 'ref-vector 2 vals)))
+      (primitiva-set-vector () (apply vector-set-lf! (argumentos 'set-vector 3 vals)))
+      (primitiva-append-vector () (apply vector-agregar! (argumentos 'append-vector 2 vals)))
+      ;; Martín Álvarez: diccionarios
+      (primitiva-dict? () (dict-lf? (car (argumentos 'dict? 1 vals))))
+      (primitiva-create-dict () (begin (argumentos 'create-dict 0 vals) (crear-dict '() '())))
+      (primitiva-ref-dict () (apply dict-ref (argumentos 'ref-dict 2 vals)))
+      (primitiva-set-dict () (apply dict-set! (argumentos 'set-dict 3 vals)))
+      (primitiva-keys () (dict-claves (car (argumentos 'keys 1 vals))))
+      (primitiva-values () (dict-valores (car (argumentos 'values 1 vals))))
+
+      ;; Andrés Ramírez: Primitiva solve
       (primitiva-solve ()
         (if (= (length vals) 1)
             (resolver-instancia-sat (car vals))
@@ -839,11 +944,11 @@
 )
 
 ;; -----------------------------------------------------------------------------
-;; Procedimientos y control (Persona 2)
+;; Procedimientos y control (Andrés Narváez)
 ;;   clausuras, paso de parámetros, recursión, if, switch, while y for
 ;; -----------------------------------------------------------------------------
 
-;; Persona 2: Representacion de procedimientos
+;; Andrés Narváez: Representacion de procedimientos
 
 (define-datatype procedimiento-lf procedimiento-lf?
   (clausura
@@ -977,7 +1082,7 @@
           sin-valor))))
 
 ;; -----------------------------------------------------------------------------
-;; Estructuras de datos (Persona 3)
+;; Estructuras de datos (Martín Álvarez)
 ;;   listas: listas de Racket, inmutables (adendo 5)
 ;;   vectores y diccionarios: datos propios con su tipo y contenido mutable
 ;;   (adendos 6 y 7)
@@ -1101,21 +1206,6 @@
       (tipo-vector (t1) (list 'vector (tipo->sexp t1)))
       (tipo-dict (t1 t2) (list 'dict (tipo->sexp t1) (tipo->sexp t2))))))
 
-;; tipo-compuesto?: <s-expression> -> <boolean>
-(define tipo-compuesto?
-  (lambda (t) (pair? t)))
-
-;; ajustar-estructura: <tipo> <scheme-value> -> <scheme-value>
-;; Se llama al declarar y al asignar. Solo actúa con tipos compuestos; los
-;; tipos simples los valida la Persona 1.
-(define ajustar-estructura
-  (lambda (t val)
-    (let ((t-sexp (tipo->sexp t)))
-      (if (or (tipo-compuesto? t-sexp)
-              (eq? t-sexp 'proc))
-          (ajustar-valor-a-tipo t-sexp val)
-          val))))
-
 ;; ajustar-valor-a-tipo: <s-expression> <scheme-value> -> <scheme-value>
 ;; Verifica que val sea del tipo t y devuelve el valor que se guarda:
 ;;   - un int en una posición float se convierte a float (como float x = 20)
@@ -1211,10 +1301,22 @@
       ((eq? (car t) 'vector) (ajustar-vector (cadr t) (crear-vector '())))
       (else (ajustar-dict (cadr t) (caddr t) (crear-dict '() '()))))))
 
+;; tipo->texto: <s-expression> -> <string>
+;; Escribe el tipo como en LogicFusion: (dict string (list int)) da
+;; dict<string, list<int>>
+(define tipo->texto
+  (lambda (t)
+    (if (pair? t)
+        (string-append (symbol->string (car t))
+                       "<" (string-join (map tipo->texto (cdr t)) ", ") ">")
+        (symbol->string t))))
+
 ;; error-tipo: <s-expression> <scheme-value> -> error
 (define error-tipo
   (lambda (t val)
-    (eopl:error 'tipos "El valor ~s no es de tipo ~s" val t)))
+    (eopl:error 'tipos "El valor ~a no es de tipo ~a"
+                (valor->mensaje val)
+                (tipo->texto t))))
 
 ;; ---- Listas (adendo 5) ----
 ;; Son listas de Racket: ninguna operación modifica la lista original.
@@ -1412,14 +1514,8 @@
   (lambda (d)
     (map cdr (dict-pares (verificar-dict 'values d)))))
 
-
-;; -----------------------------------------------------------------------------
-;; SAT (Persona 4)
-;;   representación, validación y búsqueda exhaustiva de solve
-;; -----------------------------------------------------------------------------
-
 ;; --------------------------------------------------
-;; Persona 4: Representacion interna de SAT
+;; Andrés Ramírez: Representacion interna de SAT
 ;; --------------------------------------------------
 
 ;; Una instancia SAT contiene la cantidad de variables
@@ -1431,7 +1527,7 @@
     (clausulas list?)))
 
 ;; --------------------------------------------------
-;; Persona 4: Conversion de clausulas y literales SAT
+;; Andrés Ramírez: Conversion de clausulas y literales SAT
 ;; --------------------------------------------------
 
 ;; Convierte un literal del AST a un numero entero
@@ -1450,7 +1546,7 @@
 
 
 ;; --------------------------------------------------
-;; Persona 4: Validaciones de instancias SAT
+;; Andrés Ramírez: Validaciones de instancias SAT
 ;; --------------------------------------------------
 
 (define validar-instancia-sat
@@ -1493,7 +1589,7 @@
     #t))
 
 ;; --------------------------------------------------
-;; Persona 4: Evaluacion de literales SAT
+;; Andrés Ramírez: Evaluacion de literales SAT
 ;; --------------------------------------------------
 
 ;; Evalua un literal segun los valores booleanos
@@ -1508,7 +1604,7 @@
           (not valor)))))
 
 ;; --------------------------------------------------
-;; Persona 4: Evaluacion de clausulas SAT
+;; Andrés Ramírez: Evaluacion de clausulas SAT
 ;; --------------------------------------------------
 
 ;; Una clausula es verdadera si al menos uno
@@ -1523,7 +1619,7 @@
             (evaluar-clausula-sat (cdr clausula) asignacion)))))
 
 ;; --------------------------------------------------
-;; Persona 4: Evaluacion de formulas FNC
+;; Andrés Ramírez: Evaluacion de formulas FNC
 ;; --------------------------------------------------
 
 ;; Una formula FNC es verdadera si todas
@@ -1538,7 +1634,7 @@
             #f))))
 
 ;; --------------------------------------------------
-;; Persona 4: Generacion de asignaciones SAT
+;; Andrés Ramírez: Generacion de asignaciones SAT
 ;; --------------------------------------------------
 
 ;; Genera todas las combinaciones de valores
@@ -1558,7 +1654,7 @@
                  restantes))))))
 
 ;; --------------------------------------------------
-;; Persona 4: Busqueda de solucion SAT
+;; Andrés Ramírez: Busqueda de solucion SAT
 ;; --------------------------------------------------
 
 ;; Busca una asignacion que satisfaga todas
@@ -1575,7 +1671,7 @@
                                  (cdr asignaciones))))))
 
 ;; --------------------------------------------------
-;; Persona 4: Resolucion de instancias SAT
+;; Andrés Ramírez: Resolucion de instancias SAT
 ;; --------------------------------------------------
 
 ;; Recibe un valor SAT y busca una asignacion
@@ -1630,10 +1726,16 @@
 ;; LOCALS
 (scan&parse "GLOBALS { } PROGRAM { proc main() { LOCALS { int a = 1; int b = (a + 1); } { (a + b); }; } }")
 
+;; BLOCK
+(scan&parse "GLOBALS { } PROGRAM { proc main() { return BLOCK { print(\"hola\"); (1 + 2); }; } }")
+
 ;; Funciones de cadenas
 (scan&parse "GLOBALS { } PROGRAM { proc main() { longitud(\"hola\"); concatenar(\"a\", \"b\", \"c\"); } }")
 
-;; Persona 2: Ejemplos de procedimientos y control
+;; mod, <>, and, or, not y print
+(scan&parse "GLOBALS { } PROGRAM { proc main() { (7 mod 2); (1 <> 2); (True and False); (True or False); not(True); print(\"x: \", 1); } }")
+
+;; Andrés Narváez: Ejemplos de procedimientos y control
 
 ;; Declaracion e invocacion de procedimientos
 
@@ -1708,7 +1810,7 @@
      }
    }")
 
-;; Tipos compuestos y literales de estructuras (Persona 3)
+;; Tipos compuestos y literales de estructuras (Martín Álvarez)
 (scan&parse "GLOBALS { list<int> a = (1, 2, 3); list<float> b = empty; vector<int> v = [1, 2]; vector<float> w = []; } PROGRAM { proc main() { a; } }")
 (scan&parse "GLOBALS { dict<string, int> d = {\"Juan\": 25, \"Ana\": 30}; dict<string, list<int>> e = {}; } PROGRAM { proc main() { d; } }")
 
@@ -1723,7 +1825,7 @@
 (scan&parse "GLOBALS { dict<string, int> d = create-dict(); dict<string, int> e = make-dict(); } PROGRAM { proc main() { dict?(d); set-dict(d, \"edad\", 34); append-dict(d, \"a\", 1); ref-dict(d, \"edad\"); keys(d); keys-dict(d); values(d); values-dict(d); } }")
 
 ;; --------------------------------------------------
-;; Persona 4: Ejemplos scan&parse de SAT
+;; Andrés Ramírez: Ejemplos scan&parse de SAT
 ;; --------------------------------------------------
 
 ;; Declaracion de tipo sat, FNC, clausulas y literales
