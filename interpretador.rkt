@@ -807,13 +807,24 @@
         (apply-primitiva-binaria val1 prim (evaluar-expresion exp2 env))))))
 
 ;; verificar-numeros: <symbol> <scheme-value> <scheme-value> -> <boolean>
-;; >, <, >=, <= y mod solo comparan u operan números (int o float).
+;; mod solo opera números (int o float).
 (define verificar-numeros
   (lambda (nombre val1 val2)
     (if (and (number? val1) (number? val2))
         #t
         (eopl:error nombre "Se esperaban dos números: ~a y ~a"
                     (valor->mensaje val1) (valor->mensaje val2)))))
+
+;; comparar: <symbol> <procedure> <scheme-value> <scheme-value> -> <boolean>
+;; >, <, >=, <= comparan dos números (int o float) o dos bool, con False < True.
+;; Mezclar bool con número da error, porque son tipos distintos.
+(define comparar
+  (lambda (nombre op val1 val2)
+    (cond
+      ((and (number? val1) (number? val2)) (op val1 val2))
+      ((and (boolean? val1) (boolean? val2)) (op (if val1 1 0) (if val2 1 0)))
+      (else (eopl:error nombre "Se esperaban dos números o dos booleanos: ~a y ~a"
+                        (valor->mensaje val1) (valor->mensaje val2))))))
 
 ;; apply-primitiva-binaria: <scheme-value> <primitiva-binaria> <scheme-value> -> <scheme-value>
 ;; Recibe los dos valores ya evaluados y la primitiva; devuelve el resultado.
@@ -844,10 +855,10 @@
         (if (and (boolean? val1) (boolean? val2))
             (or val1 val2)
             (eopl:error 'or "Se esperaban dos booleanos: ~a y ~a" (valor->mensaje val1) (valor->mensaje val2))))
-      (primitiva-mayor () (begin (verificar-numeros '> val1 val2) (> val1 val2)))
-      (primitiva-menor () (begin (verificar-numeros '< val1 val2) (< val1 val2)))
-      (primitiva-mayor-igual () (begin (verificar-numeros '>= val1 val2) (>= val1 val2)))
-      (primitiva-menor-igual () (begin (verificar-numeros '<= val1 val2) (<= val1 val2)))
+      (primitiva-mayor () (comparar '> > val1 val2))
+      (primitiva-menor () (comparar '< < val1 val2))
+      (primitiva-mayor-igual () (comparar '>= >= val1 val2))
+      (primitiva-menor-igual () (comparar '<= <= val1 val2))
       (primitiva-diferente ()
         (not (if (and (number? val1) (number? val2))
                  (= val1 val2)

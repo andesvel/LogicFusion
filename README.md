@@ -113,7 +113,7 @@ La tabla muestra el resultado de un programa. Con `print`, los textos salen sin 
 | Corchetes en operaciones de vector | `delete-val-vector` e `insert-val-vector` aceptan `[...]` y `(...)`. El orden de los argumentos es siempre el del adendo 7: `(v, pos)` y `(v, pos, val)`. |
 | `list<void>` | Se permite, como indica el adendo 5. |
 | `==` entre tipos | `int` con `float` sí: `(1 == 1.0)` es `True`. Entre tipos distintos, como `bool` y número, da `False` sin error. `switch` sí da error al comparar `bool` con número, y también compara strings. |
-| `>`, `<`, `>=`, `<=` con `bool` | Dan error: solo comparan números (`int` y `float`). Los `bool` se comparan con `==` y `!=`. |
+| `>`, `<`, `>=`, `<=` con `bool` | Comparan dos números (`int` y `float`) o dos `bool`, con `False < True`. Mezclar `bool` con número da error, porque son tipos distintos. |
 | `return` dentro de `if` | Solo como última expresión de cada rama, como en el factorial del enunciado. Sin `return`, se retorna la última expresión. |
 | Resultado de `solve` | Lista `(satisfactible (False True ...))` o `(insatisfactible ())`, como en el enunciado. |
 | Orden de búsqueda de `solve` | `False` primero, con la variable 1 como la más significativa. Puede dar una solución distinta a la del PDF; el enunciado acepta cualquier asignación que satisfaga la fórmula. |
