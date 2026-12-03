@@ -20,9 +20,9 @@
   (paréntesis, número de campos en cases, variantes inexistentes, orden de
   listas en el ambiente), sin entregar la corrección escrita.
 - Reubicación de bloques de código ya escritos en su sección, sin cambiarlos.
-- Ejemplos scan&parse de cada producción y pruebas automáticas en tests/
-  (rackunit), escritos a partir de la gramática y la semántica definidas por
-  el equipo.
+- Ejemplos scan&parse de cada producción y pruebas automáticas con rackunit
+  usadas durante el desarrollo, escritos a partir de la gramática y la
+  semántica definidas por el equipo.
 - Pruebas de humo: ejecución del código ya escrito para verificar la carga
   del archivo y el resultado de programas cortos.
 - Primitivas mod, <>, and, or, not y print, escritas por la IA a pedido del
@@ -290,9 +290,6 @@
 
 ;; Genera los tipos de datos y predicados para el AST del lenguaje.
 (sllgen:make-define-datatypes especificacion-lexica especificacion-gramatical)
-
-;; Lo que usan las pruebas de tests/.
-(provide scan&parse just-scan evaluar-programa valor->salida)
 
 ;; scan&parse: <string> -> <programa>
 (define scan&parse (sllgen:make-string-parser especificacion-lexica especificacion-gramatical))
@@ -1849,3 +1846,6 @@
       solve(FNC 1 ((1)));
     }
   }")
+
+;; Arranque del interpretador.
+(interpretador)

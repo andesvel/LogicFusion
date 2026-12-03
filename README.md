@@ -13,29 +13,31 @@ LogicFusion combina los paradigmas funcional e imperativo. Tiene variables y con
 | Martín Stivensson Álvarez Quintero | 2372233 | Estructuras de datos | [MartinAlvarez99](https://github.com/MartinAlvarez99) |
 | Andrés Mauricio Ramírez Rengifo | 1926987 | SAT y pruebas | [AndresRami01](https://github.com/AndresRami01) |
 
-## Distribución
-
-### Fase 0: base común (a cargo del líder)
-
-- Repositorio y README.
-- Especificación léxica y esqueleto de la gramática: `GLOBALS { ... } PROGRAM { proc main() { ... } }`.
-- Ambientes con referencias.
-- `value-of-program` básico, aritmética y relacionales, que todos necesitan para probar.
-
-### Frentes
+## Distribución del trabajo
 
 | Integrante | Frente | Alcance |
 |---|---|---|
+| Andrés Estrada | Base común (fase 0) | Repositorio, especificación léxica, estructura de la gramática (`GLOBALS { ... } PROGRAM { proc main() { ... } }`), ambientes con referencias, evaluación del programa, aritmética y relacionales |
 | Andrés Estrada | Variables y tipos | Declaraciones tipadas y `const`, validación al crear y al asignar con `->`, `LOCALS`, `BLOCK`, `print`, `longitud`, `concatenar` |
 | Andrés Narváez | Procedimientos y control | `proc`/`lambda`, clausuras, paso por valor, recursión, `if`/`else`, `switch`, `while`, `for` |
 | Martín Álvarez | Estructuras de datos | Listas, vectores, diccionarios y validación de sus elementos (adendos 5, 6 y 7) |
 | Andrés Ramírez | SAT y pruebas | `FNC`, validaciones, `solve`, ejemplos `scan&parse` de cada producción y pruebas de integración |
 
-La sustentación es individual y multiplica la nota: cada integrante debe entender el intérprete completo, no solo su frente.
+## Ejecución
+
+Todo el intérprete está en `interpretador.rkt`, en un solo archivo como en el curso, con una sección por frente.
+
+1. Abrir `interpretador.rkt` en DrRacket y ejecutarlo (Run). Primero se muestran los ejemplos `scan&parse` y luego aparece el prompt `-->`.
+2. Escribir o pegar un programa completo de LogicFusion. El intérprete muestra el resultado de `main` y vuelve a pedir otro programa.
+
+```text
+--> GLOBALS { int a = 10; } PROGRAM { proc main() { return (a * 2); } }
+20
+```
 
 ## Convenciones del lenguaje
 
-El enunciado permite adaptar levemente la sintaxis. Estas decisiones aplican a todo el proyecto y también sirven como justificación en la sustentación.
+El enunciado permite adaptar levemente la sintaxis. Estas decisiones aplican a todo el proyecto.
 
 ### Léxico
 
@@ -113,40 +115,11 @@ La tabla muestra el resultado de un programa. Con `print`, los textos salen sin 
 | `>`, `<`, `>=`, `<=` con `bool` | Dan error: solo comparan números (`int` y `float`). Los `bool` se comparan con `==` y `!=`. |
 | `return` dentro de `if` | Solo como última expresión de cada rama, como en el factorial del enunciado. Sin `return`, se retorna la última expresión. |
 | Resultado de `solve` | Lista `(satisfactible (False True ...))` o `(insatisfactible ())`, como en el enunciado. |
-| Orden de búsqueda de `solve` | `False` primero, con la variable 1 como la más significativa. Puede dar una solución distinta a la del PDF, así que las pruebas verifican que la asignación satisface la fórmula. |
-
-## Convenciones del repositorio
-
-### Estructura
-
-```text
-interpretador.rkt  intérprete completo en un solo archivo, como en el curso, con una sección por frente
-tests/             pruebas con raco test
-```
-
-`interpretador.rkt` no llama a `(interpretador)` al cargarse, para que las pruebas puedan requerirlo. El bucle se inicia desde el REPL de DrRacket.
-
-### Flujo de trabajo
-
-- **Ramas:** `feat/<característica>` o `fix/<problema>` → `dev` → `main`. Nadie trabaja directo en `dev` ni en `main`.
-- **Después del merge:** la rama se borra, local y remota.
-- **CI:** `raco test tests/` en cada PR.
-- **Commits:** en español y atómicos, con un mensaje que explique el porqué. Cada integrante sube su propio trabajo, porque el proyecto exige que la participación sea rastreable.
-- **Archivo único:** cada frente trabaja en su sección de `interpretador.rkt`, con PRs pequeños y frecuentes para evitar conflictos.
-
-### Pruebas
-
-El enunciado solo exige ejemplos `scan&parse` de cada producción. Además, se mantiene un conjunto pequeño de pruebas porque cuatro personas modifican la misma gramática y el mismo intérprete, y un cambio puede romper otro frente sin que se note.
-
-- **Organización:** un archivo por frente en `tests/`, con `rackunit` y programas cortos de LogicFusion como string.
-- **Alcance:** 2 o 3 casos normales y 1 o 2 de error por característica, usando `check-exn` en lo que el enunciado exige que falle.
-- **Integración:** los programas de ejemplo del enunciado se ejecutan como pruebas en `tests/enunciado-test.rkt`.
-- **SAT:** se verifica que la asignación satisface la fórmula, sin compararla con la del enunciado.
-- **Fuera de alcance:** medir cobertura y probar cada función interna.
+| Orden de búsqueda de `solve` | `False` primero, con la variable 1 como la más significativa. Puede dar una solución distinta a la del PDF; el enunciado acepta cualquier asignación que satisfaga la fórmula. |
 
 ## Uso de IA
 
-Las decisiones de diseño son del equipo y cada integrante debe poder defender el código, porque el enunciado sanciona un interpretador generado completamente con IA. La IA se usó para discutir decisiones, entender conceptos, interpretar errores y revisar el avance. También escribió partes puntuales a pedido del equipo: los ejemplos `scan&parse`, las pruebas de `tests/` y algunas primitivas. El detalle está en la declaración de uso de IA al inicio de `interpretador.rkt`.
+Las decisiones de diseño son del equipo y cada integrante debe poder defender el código, porque el enunciado sanciona un interpretador generado completamente con IA. La IA se usó para discutir decisiones, entender conceptos, interpretar errores y revisar el avance. También escribió partes puntuales a pedido del equipo: los ejemplos `scan&parse`, pruebas automáticas usadas durante el desarrollo y algunas primitivas. El detalle está en la declaración de uso de IA al inicio de `interpretador.rkt`.
 
 ## Licencia
 
