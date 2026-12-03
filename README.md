@@ -87,13 +87,13 @@ Diferencias con los ejemplos del enunciado, todas por las operaciones entre par�
 |---|---|---|
 | `int`, `float`, `string`, `bool` | Valores nativos de Racket | `10`, `3.14`, `"hola"`, `True` |
 | Lista | Lista de Racket | `(1 2 3)` |
-| Vector | Dato propio: tipo de elemento y contenido mutable | `[1, 2]` |
-| Diccionario | Dato propio: tipos y lista de pares mutable, en orden de inserción | `{a: 1}` |
-| Procedimiento | Clausura: parámetros tipados, cuerpo y ambiente | `<proc>` |
-| Instancia SAT | Dato propio: `n` y cláusulas | `FNC 2 ((1 or 2) and (-1 or -2))` |
+| Vector | Dato propio: tipo de elemento y contenido mutable | `"[1, 2]"` |
+| Diccionario | Dato propio: tipos y lista de pares mutable, en orden de inserción | `"{a: 1}"` |
+| Procedimiento | Clausura: parámetros tipados, cuerpo y ambiente | `"<proc>"` |
+| Instancia SAT | Dato propio: `n` y cláusulas | `"FNC 2 ((1 or 2) and (-1 or -2))"` |
 | Sin valor (`->`, `print`, `while`, `for`, `main` vacío) | Símbolo interno `void`, sin tipo en el lenguaje | `void` |
 
-La tabla muestra el resultado de un programa. Con `print`, los textos salen sin comillas y las listas con comas: `hola`, `(1, 2, 3)`.
+La tabla muestra el resultado de un programa en el prompt `-->`. El `sllgen:make-rep-loop` de la plantilla del curso lo escribe con `write`, así que los textos salen entre comillas, también los de vectores, diccionarios, procedimientos e instancias SAT. Con `print` salen sin comillas y las listas con comas, como en los ejemplos del enunciado: `hola`, `(1, 2, 3)`, `[10, 20, 30, 40]`.
 
 - **Tipo dentro del valor:** vectores y diccionarios lo guardan para validar operaciones aunque lleguen como parámetro. Un literal nace sin tipo y lo recibe al declararse.
 - **Paso por valor:** los escalares se copian. Vectores y diccionarios comparten el objeto, porque el adendo 7 indica que sus operaciones modifican directamente el vector recibido.
@@ -108,11 +108,12 @@ La tabla muestra el resultado de un programa. Con `print`, los textos salen sin 
 | `int / int` | Trunca. Con algún float da float. Dividir por 0 da error. |
 | `empty?([1,2,3])` | `True` solo con lista vacía y `False` con cualquier otro valor. |
 | `nums = make-list(...)` | Se escribe `nums -> make-list(...)`: cambia la variable, no la lista. `=` solo declara. |
-| Nombres distintos entre secciones | Se aceptan los dos nombres para que funcionen los ejemplos de ambas partes: `make-dict` = `create-dict`, `append-dict` = `set-dict`, `keys-dict` = `keys`, `values-dict` = `values`. Los diccionarios con valores iniciales se crean con el literal `{k: v}`. |
+| Nombres distintos entre secciones | Se aceptan los dos nombres para que funcionen los ejemplos de ambas partes: `append-dict` = `set-dict`, `keys-dict` = `keys`, `values-dict` = `values`. |
+| `make-dict` y `create-dict` | `create-dict()` crea un diccionario vacío, como en el adendo 6. `make-dict` lo crea con claves y valores específicos, como en la sección de primitivas: `make-dict("a", 1, "b", 2)`. Sin argumentos equivale a `create-dict()`. El literal `{"a": 1, "b": 2}` también sirve. |
 | Corchetes en operaciones de vector | `delete-val-vector` e `insert-val-vector` aceptan `[...]` y `(...)`. El orden de los argumentos es siempre el del adendo 7: `(v, pos)` y `(v, pos, val)`. |
 | `list<void>` | Se permite, como indica el adendo 5. |
 | `==` entre tipos | `int` con `float` sí: `(1 == 1.0)` es `True`. Entre tipos distintos, como `bool` y número, da `False` sin error. `switch` sí da error al comparar `bool` con número, y también compara strings. |
-| `>`, `<`, `>=`, `<=` con `bool` | Dan error: solo comparan números (`int` y `float`). Los `bool` se comparan con `==` y `!=`. |
+| `>`, `<`, `>=`, `<=` con `bool` | Comparan dos números (`int` y `float`) o dos `bool`, con `False < True`. Mezclar `bool` con número da error, porque son tipos distintos. |
 | `return` dentro de `if` | Solo como última expresión de cada rama, como en el factorial del enunciado. Sin `return`, se retorna la última expresión. |
 | Resultado de `solve` | Lista `(satisfactible (False True ...))` o `(insatisfactible ())`, como en el enunciado. |
 | Orden de búsqueda de `solve` | `False` primero, con la variable 1 como la más significativa. Puede dar una solución distinta a la del PDF; el enunciado acepta cualquier asignación que satisfaga la fórmula. |
