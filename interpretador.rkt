@@ -309,6 +309,9 @@
           ((list? val) (map valor->salida val))
           ((procedimiento-lf? val) "<proc>")
 
+          ;; Persona 4: Impresion de instancias SAT
+          ((valor-sat? val) (valor->texto val))
+
           ;; Persona 3: vectores y diccionarios se muestran como texto: [1, 2] y {a: 1}
           ((vector-lf? val) (valor->texto val))
           ((dict-lf? val) (valor->texto val))
@@ -1024,8 +1027,17 @@
                                     ", ")
                        "}"))
 
-      ((boolean? val) (if val "True" "False"))
+            ((boolean? val) (if val "True" "False"))
       ((procedimiento-lf? val) "<proc>")
+
+      ;; Persona 4: Representacion de instancias SAT
+      ((valor-sat? val)
+        (cases valor-sat val
+          (instancia-sat-valor (num-vars clausulas)
+            (string-append "<sat "
+                           (number->string num-vars)
+                           ">"))))
+
       ((eq? val sin-valor) "")
       (else (eopl:error "valor->texto: valor no soportado: " val))
     )

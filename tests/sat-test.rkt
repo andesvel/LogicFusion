@@ -96,3 +96,50 @@
              x;
            }
          }"))))
+
+;; Persona 4: Prueba de impresion de instancias SAT
+(test-case "Impresion de instancia SAT"
+  (check-equal?
+    (correr
+      "sat x = FNC 2 ((1 or 2) and (-1));"
+      "x;")
+    "<sat 2>"))
+
+;; Persona 4: Integracion SAT - Ejemplo 1 del enunciado
+(test-case "SAT: ejemplo satisfactible del enunciado"
+  (define resultado
+    (correr
+      "sat x = FNC 4 (
+        (1 or -2 or 3 or 4) and
+        (-2 or 3) and
+        (-1 or -2 or -3) and
+        (3 or 4) and
+        (2)
+      );"
+      "return solve(x);"))
+
+  ;; Debe encontrar una solucion
+  (check-equal? (car resultado) 'satisfactible)
+
+  ;; La solucion debe contener cuatro valores
+  (define asignacion (cadr resultado))
+  (check-equal? (length asignacion) 4)
+
+  ;; Verificar que cada literal se evalua correctamente
+  (define (literal-cumple? literal)
+    (define valor
+      (list-ref asignacion (- (abs literal) 1)))
+    (if (> literal 0)
+        (eq? valor 'True)
+        (eq? valor 'False)))
+
+  ;; Todas las clausulas deben cumplirse
+  (check-true
+    (andmap
+      (lambda (clausula)
+        (ormap literal-cumple? clausula))
+      '((1 -2 3 4)
+        (-2 3)
+        (-1 -2 -3)
+        (3 4)
+        (2)))))
