@@ -119,7 +119,7 @@ La tabla muestra el resultado de un programa. Con `print`, los textos salen sin 
 
 ## Uso de IA
 
-Las decisiones de diseño son del equipo y cada integrante debe poder defender el código, porque el enunciado sanciona un interpretador generado completamente con IA. La IA se usó para discutir decisiones, entender conceptos, interpretar errores y revisar el avance. También escribió partes puntuales a pedido del equipo: los ejemplos `scan&parse`, pruebas automáticas usadas durante el desarrollo y algunas primitivas. El detalle está en la declaración de uso de IA al inicio de `interpretador.rkt`.
+Las decisiones de diseño son del equipo y cada integrante debe poder defender el código, porque el enunciado sanciona un interpretador generado completamente con IA. La IA se usó para discutir decisiones, entender conceptos, interpretar errores y revisar el avance. El detalle está en la declaración de uso de IA al inicio de `interpretador.rkt`.
 
 ## Licencia
 
