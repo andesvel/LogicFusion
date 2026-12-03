@@ -1,5 +1,5 @@
 #lang racket/base
-;; Pruebas de la Persona 2: procedimientos, clausuras,
+;; Pruebas de Andrés Narváez: procedimientos, clausuras,
 ;; paso por valor, recursion y estructuras de control.
 
 (require rackunit racket/runtime-path)

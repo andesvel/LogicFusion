@@ -2,7 +2,7 @@
 #lang racket/base
 
 ;; --------------------------------------------------
-;; Persona 4: Pruebas de SAT y solve
+;; Andrés Ramírez: Pruebas de SAT y solve
 ;; --------------------------------------------------
 
 (require rackunit racket/runtime-path)
@@ -80,7 +80,7 @@
     (lambda ()
       (correr "" "solve(5);"))))
 
-;; Persona 4: Prueba de la gramatica FNC
+;; Andrés Ramírez: Prueba de la gramatica FNC
 (test-case "scan&parse reconoce FNC y tipo sat"
   (check-not-exn
     (lambda ()

@@ -8,10 +8,10 @@ LogicFusion combina los paradigmas funcional e imperativo. Tiene variables y con
 
 | Integrante | Código | Rol | GitHub |
 |---|---|---|---|
-| Hugart Andrés Estrada Velasco | 2610126 | Líder, Persona 1 | [andesvel](https://github.com/andesvel) |
-| Andrés Felipe Narváez Bolaños | 2227685 | Persona 2 | [Andres042](https://github.com/Andres042) |
-| Martín Stivensson Álvarez Quintero | 2372233 | Persona 3 | [MartinAlvarez99](https://github.com/MartinAlvarez99) |
-| Andrés Mauricio Ramírez Rengifo | 1926987 | Persona 4 | [AndresRami01](https://github.com/AndresRami01) |
+| Hugart Andrés Estrada Velasco | 2610126 | Líder, variables y tipos | [andesvel](https://github.com/andesvel) |
+| Andrés Felipe Narváez Bolaños | 2227685 | Procedimientos y control | [Andres042](https://github.com/Andres042) |
+| Martín Stivensson Álvarez Quintero | 2372233 | Estructuras de datos | [MartinAlvarez99](https://github.com/MartinAlvarez99) |
+| Andrés Mauricio Ramírez Rengifo | 1926987 | SAT y pruebas | [AndresRami01](https://github.com/AndresRami01) |
 
 ## Distribución
 
@@ -24,12 +24,12 @@ LogicFusion combina los paradigmas funcional e imperativo. Tiene variables y con
 
 ### Frentes
 
-| Persona | Frente | Alcance |
+| Integrante | Frente | Alcance |
 |---|---|---|
-| 1 | Variables y tipos | Declaraciones tipadas y `const`, validación al crear y al asignar con `->`, `LOCALS`, `BLOCK`, `print`, `longitud`, `concatenar` |
-| 2 | Procedimientos y control | `proc`/`lambda`, clausuras, paso por valor, recursión, `if`/`else`, `switch`, `while`, `for` |
-| 3 | Estructuras de datos | Listas, vectores, diccionarios y validación de sus elementos (adendos 5, 6 y 7) |
-| 4 | SAT y pruebas | `FNC`, validaciones, `solve`, ejemplos `scan&parse` de cada producción y pruebas de integración |
+| Andrés Estrada | Variables y tipos | Declaraciones tipadas y `const`, validación al crear y al asignar con `->`, `LOCALS`, `BLOCK`, `print`, `longitud`, `concatenar` |
+| Andrés Narváez | Procedimientos y control | `proc`/`lambda`, clausuras, paso por valor, recursión, `if`/`else`, `switch`, `while`, `for` |
+| Martín Álvarez | Estructuras de datos | Listas, vectores, diccionarios y validación de sus elementos (adendos 5, 6 y 7) |
+| Andrés Ramírez | SAT y pruebas | `FNC`, validaciones, `solve`, ejemplos `scan&parse` de cada producción y pruebas de integración |
 
 La sustentación es individual y multiplica la nota: cada integrante debe entender el intérprete completo, no solo su frente.
 
@@ -52,6 +52,8 @@ El enunciado permite adaptar levemente la sintaxis. Estas decisiones aplican a t
 La gramática sigue la plantilla de los intérpretes del curso.
 
 - **Operaciones binarias:** siempre entre paréntesis, `(e1 op e2)`, como `primitiva-binaria` en clase. No hay precedencia: `((base * height) / 2)`.
+- **Módulo y lógicas:** el módulo es `(a mod b)`, porque `%` marca comentarios. `<>` es un alias de `!=`. `and` y `or` son binarias, `(p and q)`, y cortocircuitan: el segundo operando solo se evalúa si hace falta. `not(p)` es una función. Las tres solo aceptan booleanos.
+- **`print`:** `print(e1, e2, ...)` muestra los argumentos en una línea y retorna `void`.
 - **Paréntesis:** `(e)` agrupa, `(e1 op e2)` es una operación y `(e1, e2, ...)` es una lista. Una lista de un elemento se crea con `make-list(1, empty)`.
 - **Condiciones:** `if` y `while` reciben una expresión, así que `if (edad >= 18) { ... }` y `while (count <= max_num) { ... }` se escriben igual que en el enunciado. En `for`, la condición lleva sus propios paréntesis: `for (i -> 1; (i <= num); i -> (i + 1)) { ... }`.
 - **Argumentos:** una operación usada como argumento lleva sus paréntesis: `factorial((n - 1))`.
@@ -86,8 +88,10 @@ Diferencias con los ejemplos del enunciado, todas por las operaciones entre par�
 | Vector | Dato propio: tipo de elemento y contenido mutable | `[1, 2]` |
 | Diccionario | Dato propio: tipos y lista de pares mutable, en orden de inserción | `{a: 1}` |
 | Procedimiento | Clausura: parámetros tipados, cuerpo y ambiente | `<proc>` |
-| Instancia SAT | Dato propio: `n` y cláusulas | `<sat n>` |
+| Instancia SAT | Dato propio: `n` y cláusulas | `FNC 2 ((1 or 2) and (-1 or -2))` |
 | Sin valor (`->`, `print`, `while`, `for`, `main` vacío) | Símbolo interno `void`, sin tipo en el lenguaje | `void` |
+
+La tabla muestra el resultado de un programa. Con `print`, los textos salen sin comillas y las listas con comas: `hola`, `(1, 2, 3)`.
 
 - **Tipo dentro del valor:** vectores y diccionarios lo guardan para validar operaciones aunque lleguen como parámetro. Un literal nace sin tipo y lo recibe al declararse.
 - **Paso por valor:** los escalares se copian. Vectores y diccionarios comparten el objeto, porque el adendo 7 indica que sus operaciones modifican directamente el vector recibido.
@@ -105,9 +109,10 @@ Diferencias con los ejemplos del enunciado, todas por las operaciones entre par�
 | Nombres distintos entre secciones | Se aceptan los dos nombres para que funcionen los ejemplos de ambas partes: `make-dict` = `create-dict`, `append-dict` = `set-dict`, `keys-dict` = `keys`, `values-dict` = `values`. Los diccionarios con valores iniciales se crean con el literal `{k: v}`. |
 | Corchetes en operaciones de vector | `delete-val-vector` e `insert-val-vector` aceptan `[...]` y `(...)`. El orden de los argumentos es siempre el del adendo 7: `(v, pos)` y `(v, pos, val)`. |
 | `list<void>` | Se permite, como indica el adendo 5. |
-| `==` entre tipos | `int` con `float` sí. `bool` con número da error. `switch` también compara strings. |
+| `==` entre tipos | `int` con `float` sí: `(1 == 1.0)` es `True`. Entre tipos distintos, como `bool` y número, da `False` sin error. `switch` sí da error al comparar `bool` con número, y también compara strings. |
+| `>`, `<`, `>=`, `<=` con `bool` | Dan error: solo comparan números (`int` y `float`). Los `bool` se comparan con `==` y `!=`. |
 | `return` dentro de `if` | Solo como última expresión de cada rama, como en el factorial del enunciado. Sin `return`, se retorna la última expresión. |
-| Resultado de `solve` | Lista `("satisfactible" (...))` o `("insatisfactible" ())`. |
+| Resultado de `solve` | Lista `(satisfactible (False True ...))` o `(insatisfactible ())`, como en el enunciado. |
 | Orden de búsqueda de `solve` | `False` primero, con la variable 1 como la más significativa. Puede dar una solución distinta a la del PDF, así que las pruebas verifican que la asignación satisface la fórmula. |
 
 ## Convenciones del repositorio
@@ -135,13 +140,13 @@ El enunciado solo exige ejemplos `scan&parse` de cada producción. Además, se m
 
 - **Organización:** un archivo por frente en `tests/`, con `rackunit` y programas cortos de LogicFusion como string.
 - **Alcance:** 2 o 3 casos normales y 1 o 2 de error por característica, usando `check-exn` en lo que el enunciado exige que falle.
-- **Integración:** los ejemplos del enunciado se ejecutan como pruebas, a cargo de la Persona 4.
+- **Integración:** los programas de ejemplo del enunciado se ejecutan como pruebas en `tests/enunciado-test.rkt`.
 - **SAT:** se verifica que la asignación satisface la fórmula, sin compararla con la del enunciado.
 - **Fuera de alcance:** medir cobertura y probar cada función interna.
 
 ## Uso de IA
 
-Las decisiones de diseño y la lógica del intérprete son del equipo. La IA se usa como apoyo para discutir decisiones, entender conceptos e interpretar errores, porque el enunciado sanciona un interpretador generado completamente con IA y cada integrante debe poder defender el código.
+Las decisiones de diseño son del equipo y cada integrante debe poder defender el código, porque el enunciado sanciona un interpretador generado completamente con IA. La IA se usó para discutir decisiones, entender conceptos, interpretar errores y revisar el avance. También escribió partes puntuales a pedido del equipo: los ejemplos `scan&parse`, las pruebas de `tests/` y algunas primitivas. El detalle está en la declaración de uso de IA al inicio de `interpretador.rkt`.
 
 ## Licencia
 
