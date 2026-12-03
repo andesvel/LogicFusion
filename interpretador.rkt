@@ -243,10 +243,10 @@
     (argumentos-vector ("[" (separated-list expresion ",") "]") argumentos-corchetes)
 
     ;; Primitivas de diccionarios (adendo 6). Se aceptan los dos nombres
-    ;; del enunciado (ver README).
+    ;; del enunciado (ver README). make-dict además recibe pares clave, valor.
     (primitiva-funcion ("dict?") primitiva-dict?)
     (primitiva-funcion ("create-dict") primitiva-create-dict)
-    (primitiva-funcion ("make-dict") primitiva-create-dict)
+    (primitiva-funcion ("make-dict") primitiva-make-dict)
     (primitiva-funcion ("ref-dict") primitiva-ref-dict)
     (primitiva-funcion ("set-dict") primitiva-set-dict)
     (primitiva-funcion ("append-dict") primitiva-set-dict)
@@ -807,13 +807,24 @@
         (apply-primitiva-binaria val1 prim (evaluar-expresion exp2 env))))))
 
 ;; verificar-numeros: <symbol> <scheme-value> <scheme-value> -> <boolean>
-;; >, <, >=, <= y mod solo comparan u operan números (int o float).
+;; mod solo opera números (int o float).
 (define verificar-numeros
   (lambda (nombre val1 val2)
     (if (and (number? val1) (number? val2))
         #t
         (eopl:error nombre "Se esperaban dos números: ~a y ~a"
                     (valor->mensaje val1) (valor->mensaje val2)))))
+
+;; comparar: <symbol> <procedure> <scheme-value> <scheme-value> -> <boolean>
+;; >, <, >=, <= comparan dos números (int o float) o dos bool, con False < True.
+;; Mezclar bool con número da error, porque son tipos distintos.
+(define comparar
+  (lambda (nombre op val1 val2)
+    (cond
+      ((and (number? val1) (number? val2)) (op val1 val2))
+      ((and (boolean? val1) (boolean? val2)) (op (if val1 1 0) (if val2 1 0)))
+      (else (eopl:error nombre "Se esperaban dos números o dos booleanos: ~a y ~a"
+                        (valor->mensaje val1) (valor->mensaje val2))))))
 
 ;; apply-primitiva-binaria: <scheme-value> <primitiva-binaria> <scheme-value> -> <scheme-value>
 ;; Recibe los dos valores ya evaluados y la primitiva; devuelve el resultado.
@@ -844,10 +855,10 @@
         (if (and (boolean? val1) (boolean? val2))
             (or val1 val2)
             (eopl:error 'or "Se esperaban dos booleanos: ~a y ~a" (valor->mensaje val1) (valor->mensaje val2))))
-      (primitiva-mayor () (begin (verificar-numeros '> val1 val2) (> val1 val2)))
-      (primitiva-menor () (begin (verificar-numeros '< val1 val2) (< val1 val2)))
-      (primitiva-mayor-igual () (begin (verificar-numeros '>= val1 val2) (>= val1 val2)))
-      (primitiva-menor-igual () (begin (verificar-numeros '<= val1 val2) (<= val1 val2)))
+      (primitiva-mayor () (comparar '> > val1 val2))
+      (primitiva-menor () (comparar '< < val1 val2))
+      (primitiva-mayor-igual () (comparar '>= >= val1 val2))
+      (primitiva-menor-igual () (comparar '<= <= val1 val2))
       (primitiva-diferente ()
         (not (if (and (number? val1) (number? val2))
                  (= val1 val2)
@@ -921,6 +932,7 @@
       ;; Martín Álvarez: diccionarios
       (primitiva-dict? () (dict-lf? (car (argumentos 'dict? 1 vals))))
       (primitiva-create-dict () (begin (argumentos 'create-dict 0 vals) (crear-dict '() '())))
+      (primitiva-make-dict () (crear-dict-pares vals))
       (primitiva-ref-dict () (apply dict-ref (argumentos 'ref-dict 2 vals)))
       (primitiva-set-dict () (apply dict-set! (argumentos 'set-dict 3 vals)))
       (primitiva-keys () (dict-claves (car (argumentos 'keys 1 vals))))
@@ -1127,6 +1139,18 @@
         ((null? ks) (un-dict (nueva-celda #f) (nueva-celda (reverse pares))))
         ((assoc (car ks) pares) (eopl:error 'dict "Clave repetida: ~s" (car ks)))
         (else (loop (cdr ks) (cdr vs) (cons (cons (car ks) (car vs)) pares)))))))
+
+;; crear-dict-pares: <list> -> <dict-lf>
+;; make-dict(k1, v1, k2, v2, ...) crea el diccionario con esos pares, en orden.
+;; Sin argumentos crea uno vacío, igual que create-dict().
+(define crear-dict-pares
+  (lambda (vals)
+    (let loop ((resto vals) (claves '()) (valores '()))
+      (cond
+        ((null? resto) (crear-dict (reverse claves) (reverse valores)))
+        ((null? (cdr resto))
+         (eopl:error 'make-dict "Falta el valor de la clave ~a" (valor->mensaje (car resto))))
+        (else (loop (cddr resto) (cons (car resto) claves) (cons (cadr resto) valores)))))))
 
 ;; Accesores. Validan que el valor sea del tipo de estructura esperado.
 (define verificar-vector
